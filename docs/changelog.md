@@ -2,6 +2,24 @@
 
 Format: newest first. Use the `package.json` version.
 
+## 0.6.0 — 2026-12-09
+### Added
+- **Google Drive backup & restore** through the user's own Google Apps Script (setup guide: [google-sync.md](google-sync.md)):
+  - Settings → **Google Drive backup** card: web app URL, secret key (**Generate**), passphrase encryption (on by default),
+    automatic backup on close, backups to keep (1–50, default 10), **Save**, **Test connection**, **Back up now**,
+    **Restore…**, step-by-step setup and **Copy Apps Script code** (with the saved secret filled in).
+  - Header **cloud button** backs up now once set up.
+  - **Automatic backup on close** (after "Yes"), only when notes changed; if it fails: "Close anyway / Stay open".
+  - **Restore** lists the backups (newest selected), asks a danger confirmation, saves a local **safety copy**
+    (`data/backups/before-restore-*.db`, newest 5), then replaces all notes + categories in one transaction.
+  - Encryption: gzip + AES-256-GCM, key from scrypt(passphrase). Google only stores ciphertext.
+  - `google-apps-script/Code.gs`: Drive folder "WinNotes Backups" (one JSON file per backup, old ones to the bin),
+    Sheet tabs "Backups" (log) and "Notes" (titles, unencrypted backups only). Secret checked on every request.
+- IPC `sync:get-settings`, `sync:save-settings`, `sync:copy-script`, `sync:test`, `sync:backup`, `sync:list`, `sync:restore`.
+- `shared/backup.ts`: backup validation, change signature, URL check. 8 new unit tests (31 total).
+- E2E runs the real `Code.gs` against an in-memory fake Google (wrong secret, copy script, plain + encrypted backup,
+  restore, wrong passphrase, safety copy, backup on close).
+
 ## 0.5.0 — 2026-12-09
 ### Added
 - **Date range filter on the Overview** (one row above every panel):

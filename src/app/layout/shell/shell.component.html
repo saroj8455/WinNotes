@@ -9,6 +9,12 @@
       <span class="ms-2 small text-muted-ink">(browser preview: notes are not saved to the database)</span>
     }
     <span class="flex-grow-1"></span>
+    @if (sync.configured()) {
+      <button mat-icon-button class="sync-btn" (click)="sync.backupNow()" matTooltip="Back up to Google Drive now"
+              aria-label="Back up to Google Drive now">
+        <mat-icon>cloud_upload</mat-icon>
+      </button>
+    }
     <button
       mat-icon-button
       (click)="theme.toggle()"

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import type { Category, CategoryColor, Note, NoteSummary, WinNotesApi } from '@shared/contracts';
+import type { BackupResult, Category, CategoryColor, Note, NoteSummary, RemoteBackup, SyncSettings, WinNotesApi } from '@shared/contracts';
+import { BACKUP_FORMAT, BACKUP_VERSION, backupFileName, checkSyncUrl, clampKeep, parseBackup } from '@shared/backup';
 import { computeStats } from '@shared/stats';
 
 /**
@@ -8,7 +9,8 @@ import { computeStats } from '@shared/stats';
  *
  * When the app runs in a plain browser (`npm run serve`), a localStorage-backed
  * mock is used so UI work is possible without Electron. Data is NOT shared with
- * the real SQLite DB, and there are no seeded notes.
+ * the real SQLite DB, and there are no seeded notes. "Google backup" is simulated in
+ * localStorage too (no network, no encryption): it only exercises the UI.
  */
 @Injectable({ providedIn: 'root' })
 export class ElectronApiService {
@@ -162,6 +164,86 @@ function createBrowserMock(): WinNotesApi {
         saveNotes(loadNotes().map((n) => (n.categoryId === id ? { ...n, categoryId: null } : n)));
         return cats.some((c) => c.id === id);
       },
+    },
+    sync: createSyncMock(
+      () => ({ notes: loadNotes(), cats: loadCats() }),
+      (notes, cats) => {
+        saveNotes(notes);
+        saveCats(cats);
+      },
+    ),
+  };
+}
+
+type MockCat = Omit<Category, 'noteCount'>;
+
+function createSyncMock(read: () => { notes: Note[]; cats: MockCat[] }, write: (n: Note[], c: MockCat[]) => void): WinNotesApi['sync'] {
+  const SETTINGS = 'winnotes.mock.sync';
+  const CLOUD = 'winnotes.mock.cloud';
+  type Stored = Omit<SyncSettings, 'configured' | 'hasSecret' | 'hasPassphrase'> & { secret: string; passphrase: string };
+  type CloudFile = RemoteBackup & { data: string };
+  const load = (): Stored => ({
+    url: '', secret: '', passphrase: '', encrypt: true, autoSyncOnClose: true, keep: 10, lastBackup: null,
+    ...JSON.parse(localStorage.getItem(SETTINGS) ?? '{}'),
+  });
+  const view = (s: Stored): SyncSettings => ({
+    url: s.url, encrypt: s.encrypt, autoSyncOnClose: s.autoSyncOnClose, keep: s.keep, lastBackup: s.lastBackup,
+    hasSecret: !!s.secret, hasPassphrase: !!s.passphrase,
+    configured: !!s.url && !!s.secret && (!s.encrypt || !!s.passphrase),
+  });
+  const cloud = (): CloudFile[] => JSON.parse(localStorage.getItem(CLOUD) ?? '[]');
+  const ready = () => {
+    const s = load();
+    if (!view(s).configured) throw new Error('Finish the Google Drive backup settings first.');
+    return s;
+  };
+  return {
+    getSettings: async () => view(load()),
+    saveSettings: async (u) => {
+      const s = load();
+      if (u.url !== undefined) s.url = checkSyncUrl(u.url);
+      if (u.secret !== undefined) s.secret = u.secret.trim();
+      if (u.passphrase !== undefined) s.passphrase = u.passphrase;
+      if (u.encrypt !== undefined) s.encrypt = u.encrypt;
+      if (u.autoSyncOnClose !== undefined) s.autoSyncOnClose = u.autoSyncOnClose;
+      if (u.keep !== undefined) s.keep = clampKeep(u.keep);
+      localStorage.setItem(SETTINGS, JSON.stringify(s));
+      return view(s);
+    },
+    copyScript: async () => ({ secretIncluded: !!load().secret }),
+    test: async () => (ready(), { folderUrl: 'about:blank', sheetUrl: 'about:blank', backups: cloud().length }),
+    backup: async () => {
+      const s = ready();
+      const { notes, cats } = read();
+      const now = new Date();
+      const data = JSON.stringify({
+        format: BACKUP_FORMAT, version: BACKUP_VERSION, appVersion: 'dev', createdAt: now.toISOString(), device: 'browser',
+        categories: cats.map((c) => ({ ...c, createdAt: now.toISOString() })),
+        notes: notes.map(({ excerpt: _e, ...n }) => n),
+      });
+      const result: BackupResult = {
+        at: now.toISOString(), fileName: backupFileName(now, s.encrypt), noteCount: notes.length,
+        categoryCount: cats.length, encrypted: s.encrypt, sizeBytes: data.length,
+      };
+      const file: CloudFile = {
+        id: String(now.getTime()), name: result.fileName, createdAt: result.at, sizeBytes: data.length,
+        encrypted: s.encrypt, noteCount: notes.length, device: 'browser', data,
+      };
+      localStorage.setItem(CLOUD, JSON.stringify([file, ...cloud()].slice(0, s.keep)));
+      localStorage.setItem(SETTINGS, JSON.stringify({ ...s, lastBackup: result }));
+      return result;
+    },
+    list: async () => (ready(), cloud().map(({ data: _d, ...b }) => b)),
+    restore: async (id) => {
+      ready();
+      const file = id ? cloud().find((f) => f.id === id) : cloud()[0];
+      if (!file) throw new Error('There are no backups yet.');
+      const snap = parseBackup(file.data);
+      write(
+        snap.notes.map((n) => ({ ...n, excerpt: toText(n.content).slice(0, 160) })),
+        snap.categories.map(({ id: cid, name, color }) => ({ id: cid, name, color })),
+      );
+      return { backupName: file.name, backupCreatedAt: snap.createdAt, noteCount: snap.notes.length, categoryCount: snap.categories.length, safetyCopy: '(browser mock: none)' };
     },
   };
 }

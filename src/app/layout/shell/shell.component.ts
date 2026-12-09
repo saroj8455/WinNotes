@@ -10,6 +10,7 @@ import { CategoriesStore } from '@core/services/categories.store';
 import { CategoryActionsService } from '@core/services/category-actions.service';
 import { ElectronApiService } from '@core/services/electron-api.service';
 import { NotesStore, type CategoryFilter } from '@core/services/notes.store';
+import { SyncService } from '@core/services/sync.service';
 import { ThemeService } from '@core/services/theme.service';
 import { toUserMessage } from '@core/utils/errors';
 import { AppLogoComponent } from '../../shared/components/app-logo.component';
@@ -40,6 +41,7 @@ export class ShellComponent implements OnInit {
   readonly categories = inject(CategoriesStore);
   readonly notes = inject(NotesStore);
   readonly catActions = inject(CategoryActionsService);
+  readonly sync = inject(SyncService);
   private readonly dialogs = inject(DialogService);
   private readonly router = inject(Router);
 
@@ -58,6 +60,7 @@ export class ShellComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    void this.sync.load().catch(() => undefined); // header "Back up" button; Settings shows real errors
     try {
       await this.categories.load();
     } catch (err) {

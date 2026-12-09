@@ -35,8 +35,11 @@ electron/            Main process (Node). CommonJS, compiled by tsconfig.electro
   db/seed.ts         sample categories + notes, once per DB (app_meta seed.v1)
   db/*.repository.ts SQL lives ONLY here
   db/html-text.ts    HTML -> plain text (search + excerpts)
+  sync/              Google Drive backup: SyncService, Apps Script client, crypto, sync.json settings
 shared/contracts.ts  TYPES ONLY: IpcChannel, IpcEvent, WinNotesApi, models
 shared/stats.ts      pure Overview aggregation (main + mock + tests; never imported by preload)
+shared/backup.ts     pure backup validation/signature/URL check (same rule as stats.ts)
+google-apps-script/  Code.gs the user deploys in their Google account (docs/google-sync.md)
 src/styles/          _tokens (CSS vars, light/dark) · _theme (Material) · _paper · _tinymce · _categories
 src/assets/editor/   CSS inside the TinyMCE iframe (lined paper)
 src/app/core/        ElectronApiService (bridge + browser mock), NotesStore, CategoriesStore, CategoryActionsService, ThemeService,
@@ -65,6 +68,7 @@ docs/                All project documentation
 12. Angular: standalone, `inject()`, signals, `@if/@for`. No NgModules.
 13. **Notes list is virtual-scrolled with fixed row heights** (`CARD_ROW_PX`/`COMPACT_ROW_PX` = SCSS). Change both together.
 15. **Charts follow docs/ui-guidelines.md → "Overview dashboard & charts"** (dataviz rules, validated `--wn-chart-*` tokens, table view).
+16. **Network only from `electron/sync/`** (main process). Never widen the renderer CSP; secrets never go to the renderer.
 14. **A `<form>` needs `[formGroup]`** (or ngForm); a bare form with `(ngSubmit)` does a native submit and reloads the page.
 
 ## Environment quirks

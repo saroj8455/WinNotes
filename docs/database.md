@@ -94,3 +94,10 @@ node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(pr
 
 ## Backups (future)
 SQLite supports `VACUUM INTO 'path'` for a consistent copy, which could back an "Export / Backup" IPC call.
+
+## Backups (Google Drive restore)
+`backup.repository.ts` holds the SQL for [google-sync.md](google-sync.md): `read()` (all notes + categories by id),
+`safetyCopy()` (`VACUUM INTO data/backups/before-restore-<time>.db`, newest 5 kept) and `replaceAll()` (one
+`BEGIN IMMEDIATE` transaction: delete all, insert the backup keeping ids and timestamps, recompute `content_text`).
+`app_meta` is not touched, so the seed never re-runs after a restore. Backup settings are in `sync.json`, not here.
+To undo a restore by hand: close WinNotes and copy a `before-restore-*.db` over `winnotes.db`.

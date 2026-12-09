@@ -41,7 +41,8 @@ user clicks X ──> BrowserWindow 'close' (main.ts) ──preventDefault──
                                                                          │
 AppComponent.confirmClose() <── preload api.app.onCloseRequested ───────┘
    waits for LoadingService idle → ConfirmDialog "Close WinNotes?" (Yes/No; warns about unsaved edits)
-   Yes → api.app.confirmClose() ──invoke('app:confirm-close')──> main sets allowClose=true → win.close()
+   Yes → SyncService.beforeClose(): Google backup if set up + changed (failure: "Close anyway?")
+       → api.app.confirmClose() ──invoke('app:confirm-close')──> main sets allowClose=true → win.close()
    No  → nothing happens
 ```
 Safety valves in `main.ts` (the user must never be trapped): close goes through directly if the renderer has
@@ -55,9 +56,12 @@ WinNotes/
 │  ├─ main.ts
 │  ├─ preload.ts
 │  ├─ ipc/index.ts
-│  └─ db/ database.ts · migrations.ts · notes.repository.ts · html-text.ts
+│  ├─ db/ database.ts · migrations.ts · *.repository.ts (incl. backup) · html-text.ts · seed.ts
+│  └─ sync/ index.ts (SyncService) · client.ts (Apps Script HTTP) · crypto.ts · settings.ts (sync.json)
+├─ google-apps-script/Code.gs  backup endpoint the user deploys in their Google account (docs/google-sync.md)
 ├─ shared/contracts.ts       types shared by all processes (types only!)
 ├─ shared/stats.ts          pure stats aggregation (main + browser mock + tests; NOT the preload)
+├─ shared/backup.ts         backup validation, change signature, URL check (same rules as stats.ts)
 ├─ src/
 │  ├─ index.html             CSP, body classes
 │  ├─ styles.scss            entry: imports src/styles/* (tokens, theme, paper, tinymce)
@@ -95,6 +99,9 @@ WinNotes/
 - CSP meta tag: only `'self'` scripts; no remote resources. Because of this, Angular's **critical-CSS inlining is
   turned off** in production (it injects an inline `onload` handler, which the CSP blocks, so styles would never apply).
 - Single-instance lock prevents two processes writing the same DB.
+- **Only outbound network use:** Google backup (`electron/sync/`, main process), to the user's own Apps Script
+  URL (validated), with a secret; backups optionally encrypted. Secrets sealed with `safeStorage`, never sent to
+  the renderer. Downloaded backups are validated before touching the DB. See [google-sync.md](google-sync.md).
 
 ## State management (renderer)
 Signal-based stores in `core/services/`: `NotesStore` (summaries list, open note, search, category filter,

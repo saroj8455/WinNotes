@@ -1,11 +1,20 @@
 /**
- * E2E steps. Each step: { name, js?, main?: 'close', wait?, expect?(result), shot? }
+ * E2E steps. Each step: { name, js? | node?(ctx), main?: 'close', afterClose?, wait?, expect?(result), shot? }
+ * `node` runs in the test process (ctx: fake Google, OUT, clipboard, crypto); `afterClose` runs after the window closed.
  * `js` runs in the renderer; `state` returns a snapshot of the UI used by expectations.
  * The isolated DB starts with the seed: 22 notes in 9 categories (electron/db/seed.ts).
  */
 const SEED_NOTES = 22;
 const SEED_CATEGORIES = 9;
 const BULK = 130; // pushes the collection past the 100-note auto-compact threshold
+// Fake Apps Script server started by run.js (tools/e2e/fake-apps-script.js).
+const SYNC_URL = process.env.WINNOTES_E2E_SYNC_URL;
+const SYNC_SECRET = process.env.WINNOTES_E2E_SYNC_SECRET;
+const PASS = 'correct horse battery';
+const safetyCopies = (out) =>
+  require('node:fs')
+    .readdirSync(require('node:path').join(out, 'userdata', 'data', 'backups'))
+    .filter((f) => /^before-restore-.*[.]db$/.test(f)).length;
 
 const q = (sel) => `document.querySelector(${JSON.stringify(sel)})`;
 const click = (sel) => `(${q(sel)} ? (${q(sel)}.click(), true) : false)`;
@@ -50,8 +59,37 @@ const state = `(() => {
     focused: String(document.activeElement?.className ?? ''),
     unsaved: !!document.querySelector('.unsaved'),
     editor: !!window.tinymce?.activeEditor,
-    tokens: window.tinymce?.activeEditor?.getBody().querySelectorAll('.token').length ?? 0,
+    tokens: window.tinymce?.activeEditor?.getBody()?.querySelectorAll('.token').length ?? 0,
     styled: getComputedStyle(document.body).fontFamily.startsWith('Inter'),
+  };
+})()`;
+/** Topmost dialog: title + body text. */
+const dlg = `(() => ({
+  title: [...document.querySelectorAll('.mat-mdc-dialog-title')].map(e => e.textContent.trim()).pop() || null,
+  text: [...document.querySelectorAll('.mat-mdc-dialog-content')].map(e => e.innerText.trim()).pop() || '',
+}))()`;
+/**
+ * Waits (polling, max `ms`) until the renderer expression `cond` is truthy; resolves its value.
+ * Use for anything behind a loader: fixed waits are flaky on a busy machine.
+ */
+const until = (cond, ms = 15000) =>
+  `new Promise((res) => { const t0 = Date.now(); const tick = () => { const v = (${cond}); if (v || Date.now() - t0 > ${ms}) res(v); else setTimeout(tick, 100); }; tick(); })`;
+/** Clicks `sel` as soon as it exists and no loader is showing. */
+const clickReady = (sel) =>
+  until(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].pop(); if (!b || document.querySelector('.wn-loading-overlay')) return false; b.click(); return true; })()`);
+const okReady = clickReady('.wn-btn-ok');
+/** Topmost dialog, once one is open and no loader is showing. */
+const dlgReady = `${until(`!!document.querySelector('.mat-mdc-dialog-title') && !document.querySelector('.wn-loading-overlay')`)}.then(() => ${dlg})`;
+/** `state`, once a dialog is open and no loader is showing. */
+// Material moves focus into the dialog after its open animation: wait for that too (some checks assert focus).
+const stateReady = `${until(`!!document.querySelector('.mat-mdc-dialog-title') && !document.querySelector('.wn-loading-overlay') && !!document.activeElement?.closest('.mat-mdc-dialog-surface')`)}.then(() => ${state})`;
+/** Google backup card state. */
+const sync = `(() => {
+  const d = (a) => !!document.querySelector('[data-action=' + a + ']')?.disabled;
+  return {
+    status: (document.querySelector('[data-sync-status]')?.textContent ?? '').split(/\\s+/).join(' ').trim(),
+    disabled: { test: d('test'), backup: d('backup'), restore: d('restore') },
+    headerBtn: !!document.querySelector('.app-header .sync-btn'),
   };
 })()`;
 const dash = `(() => ({
@@ -174,8 +212,8 @@ module.exports = [
   // ── Create / edit / categorise a note ─────────────────
   { name: 'new note shows blocking loader', js: click('.new-btn'), wait: 150 },
   { name: 'loader overlay visible + page inert', js: state, wait: 900, expect: (s) => s.overlay && s.inert, shot: '04-loader' },
-  { name: 'success dialog after create, OK focused', js: state, wait: 100, expect: (s) => /Note created/.test(s.dialog) && s.focused.includes('wn-btn-ok') },
-  { name: 'close dialog with OK', js: click('.wn-btn-ok'), wait: 2500, expect: (r) => r === true },
+  { name: 'success dialog after create, OK focused', js: stateReady, wait: 100, expect: (s) => /Note created/.test(s.dialog) && s.focused.includes('wn-btn-ok') },
+  { name: 'close dialog with OK', js: okReady, wait: 2500, expect: (r) => r === true },
   { name: 'fresh note: clean, no category', js: state, wait: 100, expect: (s) => s.editor && !s.unsaved && s.picker === '' },
   {
     name: 'edit title + rich content with code blocks',
@@ -204,11 +242,11 @@ module.exports = [
     expect: (s) => /Saved/.test(s.dialog) && s.cardChip === 'Spring Boot' && s.total === SEED_NOTES + 1,
     shot: '06-saved',
   },
-  { name: 'OK', js: click('.wn-btn-ok'), wait: 1500 },
+  { name: 'OK', js: okReady, wait: 1500 },
   { name: 'saved note is clean', js: state, wait: 100, expect: (s) => !s.unsaved },
 
   { name: 'delete asks for confirmation, Cancel focused', js: click('.sheet-foot button[color=warn]'), wait: 800 },
-  { name: 'delete confirm dialog', js: state, wait: 100, expect: (s) => /Delete note/.test(s.dialog) && s.focused.includes('wn-btn-cancel') },
+  { name: 'delete confirm dialog', js: stateReady, wait: 100, expect: (s) => /Delete note/.test(s.dialog) && s.focused.includes('wn-btn-cancel') },
   { name: 'cancel keeps the note', js: click('.wn-btn-cancel'), wait: 800 },
   { name: 'note still there', js: state, wait: 100, expect: (s) => s.total === SEED_NOTES + 1 },
 
@@ -224,25 +262,25 @@ module.exports = [
   // ── Create categories: inline from the picker, and from the sidebar ──
   { name: 'picker: type a new name', js: typeInto('.cat-picker-input', 'Kubernetes'), wait: 700 },
   { name: 'choose "Create Kubernetes"', js: click('mat-option.create-option'), wait: 1200, expect: (r) => r === true },
-  { name: 'category created dialog', js: state, wait: 100, expect: (s) => /Category created/.test(s.dialog) },
-  { name: 'OK', js: click('.wn-btn-ok'), wait: 900 },
+  { name: 'category created dialog', js: stateReady, wait: 100, expect: (s) => /Category created/.test(s.dialog) },
+  { name: 'OK', js: okReady, wait: 900 },
   { name: 'note now in Kubernetes (unsaved)', js: state, wait: 100, expect: (s) => s.picker === 'Kubernetes' && s.unsaved && s.catCounts.Kubernetes === 0 },
   { name: 'save', js: click('button[type=submit]'), wait: 1200 },
-  { name: 'saved', js: state, wait: 100, expect: (s) => /Saved/.test(s.dialog) && s.catCounts.Kubernetes === 1 && s.catCounts['Spring Boot'] === 3 },
-  { name: 'OK', js: click('.wn-btn-ok'), wait: 1200 },
+  { name: 'saved', js: stateReady, wait: 100, expect: (s) => /Saved/.test(s.dialog) && s.catCounts.Kubernetes === 1 && s.catCounts['Spring Boot'] === 3 },
+  { name: 'OK', js: okReady, wait: 1200 },
 
   { name: 'sidebar "New category" opens a prompt', js: click('.new-cat-btn'), wait: 700 },
-  { name: 'prompt dialog', js: state, wait: 100, expect: (s) => /New category/.test(s.dialog) && s.focused.includes('wn-prompt-input'), shot: '07-new-category' },
+  { name: 'prompt dialog', js: stateReady, wait: 100, expect: (s) => /New category/.test(s.dialog) && s.focused.includes('wn-prompt-input'), shot: '07-new-category' },
   { name: 'type a name', js: typeInto('.wn-prompt-input', 'Terraform'), wait: 200 },
   { name: 'create', js: click('.wn-btn-confirm'), wait: 1200 },
-  { name: 'created + shown (empty category)', js: state, wait: 100, expect: (s) => /Category created/.test(s.dialog) && s.catCounts.Terraform === 0 },
-  { name: 'OK', js: click('.wn-btn-ok'), wait: 900 },
-  { name: 'Terraform filter active, empty list', js: state, wait: 100, expect: (s) => s.label === 'Terraform' && s.total === 0 },
+  { name: 'created + shown (empty category)', js: stateReady, wait: 100, expect: (s) => /Category created/.test(s.dialog) && s.catCounts.Terraform === 0 },
+  { name: 'OK', js: okReady, wait: 900 },
+  { name: 'Terraform filter active, empty list', js: `${until(`document.querySelector('.list-count strong')?.textContent.trim() === 'Terraform'`, 8000)}.then(() => ${state})`, wait: 100, expect: (s) => s.label === 'Terraform' && s.total === 0 },
   { name: 'duplicate names are refused', js: click('.new-cat-btn'), wait: 700 },
   { name: 'type existing name', js: typeInto('.wn-prompt-input', 'docker'), wait: 200 },
   { name: 'try to create', js: click('.wn-btn-confirm'), wait: 1200 },
-  { name: 'error dialog', js: state, wait: 100, expect: (s) => /Couldn.t create the category/.test(s.dialog), shot: '08-duplicate' },
-  { name: 'OK', js: click('.wn-btn-ok'), wait: 900 },
+  { name: 'error dialog', js: stateReady, wait: 100, expect: (s) => /Couldn.t create the category/.test(s.dialog), shot: '08-duplicate' },
+  { name: 'OK', js: okReady, wait: 900 },
 
   // ── Delete a category: its notes become uncategorised ──
   {
@@ -253,8 +291,8 @@ module.exports = [
   { name: 'delete Kubernetes from its menu', js: categoryMenu('Kubernetes', 'Delete'), wait: 700, expect: (r) => r === true },
   { name: 'confirm dialog explains notes are kept', js: `(() => { const s = ${state}; s.text = document.querySelector('.mat-mdc-dialog-container')?.innerText ?? ''; return s; })()`, wait: 100, expect: (s) => /Delete category/.test(s.dialog) && /Uncategorized/.test(s.text) },
   { name: 'confirm', js: click('.wn-btn-confirm'), wait: 1200 },
-  { name: 'deleted dialog', js: state, wait: 100, expect: (s) => /Category deleted/.test(s.dialog) },
-  { name: 'OK', js: click('.wn-btn-ok'), wait: 900 },
+  { name: 'deleted dialog', js: stateReady, wait: 100, expect: (s) => /Category deleted/.test(s.dialog) },
+  { name: 'OK', js: okReady, wait: 900 },
   {
     name: 'note moved to Uncategorized, picker cleared',
     js: `(() => { const s = ${state}; s.before = window.__uncat; return s; })()`,
@@ -321,14 +359,173 @@ module.exports = [
   { name: 'open it', js: click('.note-row'), wait: 1500 },
   { name: 'delete for real', js: click('.sheet-foot button[color=warn]'), wait: 800 },
   { name: 'confirm delete', js: click('.wn-btn-confirm'), wait: 1200 },
-  { name: 'deleted success dialog', js: state, wait: 100, expect: (s) => /Note deleted/.test(s.dialog) && s.total === 0, shot: '13-deleted' },
-  { name: 'OK', js: click('.wn-btn-ok'), wait: 800 },
+  { name: 'deleted success dialog', js: stateReady, wait: 100, expect: (s) => /Note deleted/.test(s.dialog) && s.total === 0, shot: '13-deleted' },
+  { name: 'OK', js: okReady, wait: 800 },
   { name: 'clear search', js: typeInto('.search-field input', ''), wait: 1000 },
 
-  // ── Close confirmation ────────────────────────────────
+  // ── Google Drive backup + restore (fake Google running the real Code.gs) ──
+  { name: 'open Settings', js: clickText('a.mat-mdc-list-item', 'Settings'), wait: 1800 },
+  {
+    name: 'backup card: not set up, actions disabled, no header button',
+    js: sync,
+    expect: (s) => /Not set up/.test(s.status) && s.disabled.test && s.disabled.backup && s.disabled.restore && !s.headerBtn,
+  },
+  { name: 'enter URL + a wrong secret', js: `(${typeInto('[data-field=url]', SYNC_URL)}) && (${typeInto('[data-field=secret]', 'wrong-secret-key-000000')})`, expect: (r) => r === true },
+  { name: 'turn encryption off (first backup is readable)', js: click('mat-slide-toggle[data-field=encrypt] button'), wait: 500 },
+  { name: 'save', js: click('[data-action=save]'), wait: 1200 },
+  { name: 'settings saved dialog', js: dlgReady, wait: 100, expect: (d) => /Backup settings saved/.test(d.title) && /Everything is set/.test(d.text) },
+  { name: 'OK', js: okReady, wait: 500 },
+  { name: 'header backup button appears once configured', js: sync, wait: 100, expect: (s) => s.headerBtn && !s.disabled.test },
+  { name: 'test with the wrong secret', js: click('[data-action=test]'), wait: 2000 },
+  { name: 'wrong secret is refused by the script', js: dlgReady, wait: 100, expect: (d) => /Connection failed/.test(d.title) && /secret key does not match/.test(d.text), shot: '20-sync-wrong-secret' },
+  { name: 'OK', js: okReady, wait: 500 },
+  {
+    name: 'Generate makes a visible 30-char key',
+    js: `(${click('[data-action=generate]')}, new Promise(r => setTimeout(() => { const i = ${q('[data-field=secret]')}; r({ len: i.value.length, type: i.type }); }, 300)))`,
+    expect: (r) => r.len === 30 && r.type === 'text',
+  },
+  { name: 'use the key the fake script expects, save', js: `(${typeInto('[data-field=secret]', SYNC_SECRET)}) && (${click('[data-action=save]')})`, wait: 1200 },
+  { name: 'OK', js: okReady, wait: 500 },
+  {
+    name: 'secret field is cleared after saving (write-only), hint says it is saved',
+    js: `({ value: ${q('[data-field=secret]')}.value, hint: ${q('[data-hint=secret]')}?.textContent ?? '' })`,
+    wait: 100,
+    expect: (r) => r.value === '' && /Saved \(hidden\)/.test(r.hint),
+  },
+  { name: 'copy Apps Script code', js: click('[data-action=copy-script]'), wait: 1000 },
+  { name: 'copied dialog', js: dlgReady, wait: 100, expect: (d) => /Apps Script code copied/.test(d.title) && /secret key filled in/.test(d.text) },
+  {
+    name: 'clipboard holds Code.gs with the saved secret',
+    node: ({ clipboard }) => clipboard.readText(),
+    expect: (t) => t.includes('function doPost(e)') && t.includes(`const SYNC_SECRET = '${SYNC_SECRET}';`),
+  },
+  { name: 'OK', js: okReady, wait: 500 },
+  { name: 'test connection', js: click('[data-action=test]'), wait: 2000 },
+  { name: 'connected', js: dlgReady, wait: 100, expect: (d) => /Connected/.test(d.title) && /WinNotes Backups/.test(d.text) },
+  { name: 'OK', js: okReady, wait: 500 },
+  { name: 'folder + sheet links shown', js: `document.querySelectorAll('.backup-card .links a').length`, wait: 100, expect: (n) => n === 2 },
+  { name: 'back up now (unencrypted)', js: click('[data-action=backup]'), wait: 2500 },
+  {
+    name: 'backup complete',
+    js: dlgReady,
+    wait: 100,
+    expect: (d) => /Backup complete/.test(d.title) && /notes and \d+ categories/.test(d.text) && !/encrypted/.test(d.text),
+  },
+  { name: 'OK', js: okReady, wait: 500 },
+  {
+    name: 'Drive has 1 readable backup; Sheet lists every note',
+    node: ({ fake }) => {
+      const files = fake.google.files();
+      const snap = JSON.parse(files[0].data);
+      return {
+        files: files.length,
+        format: snap.format,
+        notes: snap.notes.length,
+        sheetRows: fake.google.sheet('Notes').length - 1,
+        log: fake.google.sheet('Backups').length - 1,
+      };
+    },
+    expect: (r) => r.files === 1 && r.format === 'winnotes-backup' && r.notes > 100 && r.sheetRows === r.notes && r.log === 1,
+  },
+  { name: 'status shows the last backup', js: sync, wait: 100, expect: (s) => /Last backup/.test(s.status) && !/encrypted/.test(s.status) },
+
+  // Encryption
+  { name: 'turn encryption on', js: click('mat-slide-toggle[data-field=encrypt] button'), wait: 600 },
+  {
+    name: 'mismatched passphrases',
+    js: `(${typeInto('[data-field=passphrase]', PASS)}) && (${typeInto('[data-field=passphrase2]', PASS + 'x')}) && (${click('[data-action=save]')})`,
+    wait: 1200,
+  },
+  { name: 'mismatch is refused', js: dlgReady, wait: 100, expect: (d) => /Couldn't save/.test(d.title) && /different/.test(d.text) },
+  { name: 'OK', js: okReady, wait: 500 },
+  { name: 'matching passphrases, save', js: `(${typeInto('[data-field=passphrase2]', PASS)}) && (${click('[data-action=save]')})`, wait: 1200, shot: '21-sync-saved' },
+  { name: 'OK', js: okReady, wait: 500 },
+  { name: 'back up now (encrypted)', js: click('[data-action=backup]'), wait: 3000 },
+  { name: 'encrypted backup complete', js: dlgReady, wait: 100, expect: (d) => /Backup complete/.test(d.title) && /\.enc\.json \(encrypted\)/.test(d.text) },
+  { name: 'OK', js: okReady, wait: 500 },
+  {
+    name: 'Google only sees ciphertext; it decrypts with the passphrase',
+    node: ({ fake, crypto }) => {
+      const f = fake.google.files()[0];
+      const plain = JSON.parse(crypto.decryptBackup(f.data, PASS));
+      return {
+        files: fake.google.files().length,
+        name: f.name,
+        leaks: f.data.includes('Docker cleanup commands'),
+        enc: f.data.includes('"format":"winnotes-backup-enc"'),
+        decrypted: plain.notes.some((n) => n.title === 'Docker cleanup commands'),
+        sheet: String(fake.google.sheet('Notes')[1]?.[0] ?? ''),
+      };
+    },
+    expect: (r) => r.files === 2 && /\.enc\.json$/.test(r.name) && !r.leaks && r.enc && r.decrypted && /encrypted/.test(r.sheet),
+  },
+
+  // Restore
+  { name: 'change local data after the backup', js: `window.api.notes.create({ title: 'Added after backup' }).then(() => true)`, expect: (r) => r === true },
+  { name: 'Restore…', js: click('[data-action=restore]'), wait: 2000 },
+  {
+    name: 'restore dialog lists both backups, newest selected',
+    js: `${until(`!!document.querySelector('.backups mat-radio-button') && !document.querySelector('.wn-loading-overlay')`)}.then(() => ({ title: [...document.querySelectorAll('.mat-mdc-dialog-title')].pop()?.textContent.trim(), items: document.querySelectorAll('.backups mat-radio-button').length, firstChecked: !!document.querySelector('.backups mat-radio-button:first-child.mat-mdc-radio-checked'), lock: !!document.querySelector('.backups mat-radio-button:first-child .lock') }))`,
+    wait: 100,
+    expect: (r) => /Restore from Google Drive/.test(r.title) && r.items === 2 && r.firstChecked && r.lock,
+    shot: '22-sync-restore-list',
+  },
+  { name: 'pick it', js: clickReady('.wn-btn-confirm'), wait: 900 },
+  { name: 'danger confirmation', js: dlgReady, wait: 100, expect: (d) => /Replace all notes/.test(d.title) && /safety copy/.test(d.text), shot: '23-sync-restore-confirm' },
+  { name: 'confirm restore', js: clickReady('.wn-btn-confirm'), wait: 3500 },
+  { name: 'restored', js: dlgReady, wait: 100, expect: (d) => /Notes restored/.test(d.title) && /before-restore-/.test(d.text) },
+  { name: 'OK', js: okReady, wait: 500 },
+  {
+    name: 'note added after the backup is gone; sidebar count matches the backup',
+    js: `Promise.all([window.api.notes.list({ search: 'Added after backup' }), window.api.notes.list()]).then(([a, all]) => ({ added: a.length, total: all.length, sidebar: Number(document.querySelector('.cat-list .cat-count')?.textContent) }))`,
+    expect: (r) => r.added === 0 && r.total > 100 && r.sidebar === r.total,
+  },
+  {
+    name: 'safety copy of the old database exists',
+    node: ({ OUT }) => safetyCopies(OUT),
+    expect: (n) => n === 1,
+  },
+
+  // Wrong passphrase must not touch the data
+  {
+    name: 'save a wrong passphrase',
+    js: `(${typeInto('[data-field=passphrase]', 'not the passphrase')}) && (${typeInto('[data-field=passphrase2]', 'not the passphrase')}) && (${click('[data-action=save]')})`,
+    wait: 1200,
+  },
+  { name: 'OK', js: okReady, wait: 500 },
+  { name: 'Restore… again', js: click('[data-action=restore]'), wait: 2000 },
+  { name: 'pick the newest', js: clickReady('.wn-btn-confirm'), wait: 900 },
+  { name: 'confirm', js: clickReady('.wn-btn-confirm'), wait: 3500 },
+  { name: 'wrong passphrase is reported', js: dlgReady, wait: 100, expect: (d) => /Couldn't restore/.test(d.title) && /Wrong passphrase/.test(d.text), shot: '24-sync-wrong-passphrase' },
+  { name: 'OK', js: okReady, wait: 500 },
+  { name: 'nothing replaced: no second safety copy', node: ({ OUT }) => safetyCopies(OUT), expect: (n) => n === 1 },
+  {
+    name: 'correct passphrase again',
+    js: `(${typeInto('[data-field=passphrase]', PASS)}) && (${typeInto('[data-field=passphrase2]', PASS)}) && (${click('[data-action=save]')})`,
+    wait: 1200,
+  },
+  { name: 'OK', js: okReady, wait: 500 },
+  { name: 'card screenshot', js: `(document.querySelector('app-google-backup-card').scrollIntoView(), true)`, wait: 600, shot: '25-sync-card' },
+  { name: 'dark theme card', js: click('.app-header button:last-of-type'), wait: 1500, shot: '26-sync-card-dark' },
+  { name: 'light theme', js: click('.app-header button:last-of-type'), wait: 1200 },
+  { name: 'a change to be backed up on close', js: `window.api.notes.create({ title: 'Written before closing' }).then(() => true)`, expect: (r) => r === true },
+
+  // ── Close confirmation (+ automatic backup) ─────────────
   { name: 'window close asks first', main: 'close', wait: 1200 },
-  { name: 'close confirmation dialog', js: state, wait: 100, expect: (s) => /Close WinNotes/.test(s.dialog), shot: '14-close-confirm' },
+  { name: 'close confirmation dialog', js: stateReady, wait: 100, expect: (s) => /Close WinNotes/.test(s.dialog), shot: '14-close-confirm' },
   { name: 'No keeps the app open', js: click('.wn-btn-cancel'), wait: 800, expect: (r) => r === true },
   { name: 'close again', main: 'close', wait: 1200 },
-  { name: 'Yes closes the app', js: click('.wn-btn-confirm'), wait: 1500 },
+  { name: 'Yes backs up, then closes the app', js: clickReady('.wn-btn-confirm'), wait: 8000 },
+
+  // Checked after the window closed (run.js)
+  {
+    name: 'closing uploaded an encrypted backup with the last change',
+    afterClose: true,
+    node: ({ fake, crypto }) => {
+      const files = fake.google.files();
+      const plain = JSON.parse(crypto.decryptBackup(files[0].data, PASS));
+      return { files: files.length, last: plain.notes.some((n) => n.title === 'Written before closing') };
+    },
+    expect: (r) => r.files === 3 && r.last,
+  },
 ];

@@ -18,10 +18,18 @@ The single source of truth is `shared/contracts.ts`.
 | `categories:create` | `categories.create(input)` | `CategoryCreate {name, color?}` | `Category` (throws on duplicate name, case-insensitive) |
 | `categories:update` | `categories.update(input)` | `CategoryUpdate {id, name?, color?}` | `Category` |
 | `categories:delete` | `categories.delete(id)` | `number` | `boolean` (notes become uncategorized) |
+| `sync:get-settings` | `sync.getSettings()` | none | `SyncSettings` (url, flags, keep, `configured`, `lastBackup`; secrets only as `hasSecret`/`hasPassphrase`) |
+| `sync:save-settings` | `sync.saveSettings(update)` | `SyncSettingsUpdate` (omitted = keep; `''` clears a secret) | `SyncSettings` (throws on bad URL, short key/passphrase) |
+| `sync:copy-script` | `sync.copyScript()` | none | `{secretIncluded}`; `Code.gs` with the saved secret is on the clipboard |
+| `sync:test` | `sync.test()` | none | `SyncTestResult {folderUrl, sheetUrl, backups}` |
+| `sync:backup` | `sync.backup(options?)` | `{onlyIfChanged?}` | `BackupResult` (`skipped: true` when unchanged) |
+| `sync:list` | `sync.list()` | none | `RemoteBackup[]`, newest first |
+| `sync:restore` | `sync.restore(fileId?)` | backup id (newest when omitted) | `RestoreResult` (counts + local safety copy path). Replaces ALL notes + categories |
 
 `Note.content` is HTML (TinyMCE). `Note.excerpt` is a ≤160-character plain-text preview made in the main process.
 Handlers validate ids (positive integers), titles, category names (1–40 chars) and category references.
 `notes:create`/`notes:update` accept `categoryId` (`null` clears it; omitted on update = unchanged).
+`sync:*` calls go to the internet from the main process; see [google-sync.md](google-sync.md).
 
 ## Events (main → renderer)
 | Event | Subscribe | Meaning |

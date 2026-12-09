@@ -5,12 +5,13 @@ import { ElectronApiService } from '@core/services/electron-api.service';
 import { ThemeService } from '@core/services/theme.service';
 import { UiActionService } from '@core/services/ui-action.service';
 import type { AppInfo } from '@shared/contracts';
+import { GoogleBackupCardComponent } from './google-backup-card.component';
 
-/** Appearance preferences + runtime/database info. */
+/** Appearance preferences, Google Drive backup, runtime/database info. */
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [MatCardModule, MatSlideToggleModule],
+  imports: [MatCardModule, MatSlideToggleModule, GoogleBackupCardComponent],
   template: `
     <div class="container-fluid p-4">
       <h1 class="wn-hand page-title mb-3">Settings</h1>
@@ -45,6 +46,9 @@ import type { AppInfo } from '@shared/contracts';
               }
             </mat-card-content>
           </mat-card>
+        </div>
+        <div class="col-12">
+          <app-google-backup-card />
         </div>
       </div>
     </div>

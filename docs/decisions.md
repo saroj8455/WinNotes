@@ -126,3 +126,16 @@ the only edit time we store. The hero compares with the period of the same lengt
 the oldest note and hides the comparison. Bucket size follows the range length (day ≤ 92 days, week ≤ 731, else month)
 to keep columns readable. Presets come first and the custom range uses Material's `mat-date-range-picker`
 (`provideNativeDateAdapter`, no extra date library). Range changes refresh inline (dataviz: "refetch keeps the frame").
+
+## ADR-016: Backup to the user's own Google Apps Script (not live sync)
+**Decision:** Backup + restore of whole snapshots, sent to an Apps Script web app that each user deploys in their own
+Google account. Files go to a Drive folder (newest N kept), the Sheet is a log/index. Encryption with a passphrase is
+on by default (gzip + AES-256-GCM, scrypt). Restore replaces all local data in one transaction after validating the
+file and taking a `VACUUM INTO` safety copy. Settings live in `sync.json` (secrets sealed with `safeStorage`), not in
+SQLite, so a restore never overwrites them. Network calls run in the main process (renderer CSP unchanged).
+**Why:** No server or OAuth client of ours to run, verify or pay for; each user's data stays in their own account.
+Snapshot restore is simple and predictable; two-way merge (conflicts, deletions, clocks) is not worth it for a
+single-user notes app. Cells (50,000-char limit) are a poor fit for HTML notes, so files hold the data.
+**Trade-offs:** The web app is reachable by URL ("Anyone"), guarded by the secret; a restore discards local changes
+made after the backup (mitigated by the safety copy and the confirmation). Integer ids are kept as-is, which is
+fine for full replace but not for merging; add UUIDs if merge/sync is ever needed.

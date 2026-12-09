@@ -54,10 +54,11 @@ Component ─> UiActionService.run ─> Store ─> ElectronApiService ─> windo
   `content` is HTML, `content_text` is plain text.
 
 ## 6. Do / Don't
-- ✅ Append migrations. ✅ Keep `shared/contracts.ts` types-only (`shared/stats.ts` is pure runtime code: never import it from the preload). ✅ Update the browser mock when adding API.
+- ✅ Append migrations. ✅ Keep `shared/contracts.ts` types-only (`shared/stats.ts` and `shared/backup.ts` are pure runtime code: never import them from the preload). ✅ Update the browser mock when adding API.
 - ✅ Add e2e steps for new user flows. ✅ Recheck contrast for new colours.
 - ❌ No full Bootstrap CSS/JS, no jQuery. ❌ No CDN assets (fonts, scripts, editor). ❌ No native npm modules.
 - ❌ No inline scripts or handlers (CSP). Don't re-enable `inlineCritical`.
+- ❌ No network calls from the renderer; only `electron/sync/` talks to the internet. Never send stored secrets to the renderer.
 - ❌ Don't switch to path routing or change `baseHref` from `./index.html`. ❌ Don't commit `release/`, `dist*/`, `*.db`.
 - ❌ Don't upgrade Angular/Electron/TinyMCE majors unless asked.
 

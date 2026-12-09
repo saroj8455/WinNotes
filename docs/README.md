@@ -9,6 +9,7 @@
 | [branding.md](branding.md) | Brand palette, tokens, typography, WCAG 2.1 AA checklist + contrast table |
 | [ui-guidelines.md](ui-guidelines.md) | Material + Bootstrap usage, dialogs/loader patterns, routing, new feature recipe |
 | [editor.md](editor.md) | TinyMCE (self-hosted, GPL) setup, toolbar, Prism code highlighting |
+| [google-sync.md](google-sync.md) | Google Drive backup & restore: user setup guide, troubleshooting, how it works |
 | [testing.md](testing.md) | Typecheck, unit tests, Electron end-to-end smoke test |
 | [build-release.md](build-release.md) | Production build, Windows installer, icons, versioning |
 | [decisions.md](decisions.md) | Architecture Decision Records (ADRs) |

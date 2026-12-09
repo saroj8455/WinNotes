@@ -36,6 +36,15 @@ const api: WinNotesApi = {
     update: (input) => invoke('categories:update', input),
     delete: (id) => invoke('categories:delete', id),
   },
+  sync: {
+    getSettings: () => invoke('sync:get-settings'),
+    saveSettings: (update) => invoke('sync:save-settings', update),
+    copyScript: () => invoke('sync:copy-script'),
+    test: () => invoke('sync:test'),
+    backup: (options) => invoke('sync:backup', options),
+    list: () => invoke('sync:list'),
+    restore: (fileId) => invoke('sync:restore', fileId),
+  },
 };
 
 contextBridge.exposeInMainWorld('api', api);

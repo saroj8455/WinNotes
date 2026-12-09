@@ -3,12 +3,14 @@ import { RouterOutlet } from '@angular/router';
 import { ElectronApiService } from '@core/services/electron-api.service';
 import { LoadingService } from '@core/services/loading.service';
 import { NotesStore } from '@core/services/notes.store';
+import { SyncService } from '@core/services/sync.service';
 import { LoadingOverlayComponent } from './shared/components/loading-overlay.component';
 import { DialogService } from './shared/dialogs/dialog.service';
 
 /**
  * Root: routed app + global blocking loader.
- * Also answers the main process' "close requested" event with a Yes/No dialog.
+ * Also answers the main process' "close requested" event with a Yes/No dialog,
+ * then (when set up) backs up to Google Drive before the window closes.
  */
 @Component({
   selector: 'app-root',
@@ -27,6 +29,7 @@ export class AppComponent {
   private readonly electron = inject(ElectronApiService);
   private readonly dialogs = inject(DialogService);
   private readonly notes = inject(NotesStore);
+  private readonly sync = inject(SyncService);
   private readonly zone = inject(NgZone);
   private closeDialogOpen = false;
 
@@ -51,7 +54,9 @@ export class AppComponent {
         icon: 'logout',
         danger: !!unsaved,
       });
-      if (yes) await this.electron.api.app.confirmClose();
+      if (!yes) return;
+      if (!(await this.sync.beforeClose())) return; // backup failed and the user chose to stay
+      await this.electron.api.app.confirmClose();
     } finally {
       this.closeDialogOpen = false;
     }

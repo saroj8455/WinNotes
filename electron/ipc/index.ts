@@ -1,9 +1,10 @@
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron';
 import { checkStatsQuery } from '../../shared/stats';
-import type { AppInfo, CategoryCreate, CategoryUpdate, IpcChannel, NoteCreate, NoteQuery, NoteUpdate, StatsQuery } from '../../shared/contracts';
+import type { AppInfo, BackupOptions, CategoryCreate, CategoryUpdate, IpcChannel, NoteCreate, NoteQuery, NoteUpdate, StatsQuery, SyncSettingsUpdate } from '../../shared/contracts';
 import { CategoriesRepository } from '../db/categories.repository';
 import { getDbPath } from '../db/database';
 import { NotesRepository } from '../db/notes.repository';
+import { SyncService } from '../sync';
 
 /** Typed wrapper so channel names are checked against the shared contract. */
 function handle(channel: IpcChannel, fn: (e: IpcMainInvokeEvent, ...args: any[]) => unknown) {
@@ -82,4 +83,13 @@ export function registerIpcHandlers(hooks: IpcHooks): void {
     assertId(id);
     return CategoriesRepository.delete(id);
   });
+
+  // Google Drive backup (docs/google-sync.md). Validation lives in SyncService.
+  handle('sync:get-settings', () => SyncService.getSettings());
+  handle('sync:save-settings', (_e, update: SyncSettingsUpdate) => SyncService.saveSettings(update));
+  handle('sync:copy-script', () => SyncService.copyScript());
+  handle('sync:test', () => SyncService.test());
+  handle('sync:backup', (_e, options?: BackupOptions) => SyncService.backup({ onlyIfChanged: options?.onlyIfChanged === true }));
+  handle('sync:list', () => SyncService.list());
+  handle('sync:restore', (_e, fileId?: string) => SyncService.restore(fileId ?? undefined));
 }

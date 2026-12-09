@@ -1,7 +1,7 @@
 {
   "name": "win-notes",
   "productName": "WinNotes",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "WinNotes - paper-style notes for Windows: Angular 17 + Material + TinyMCE + Electron + local SQLite",
   "author": "WinNotes",
   "main": "dist-electron/electron/main.js",
@@ -74,6 +74,7 @@
     "files": [
       "dist/win-notes/browser/**/*",
       "dist-electron/**/*",
+      "google-apps-script/Code.gs",
       "package.json"
     ],
     "win": {

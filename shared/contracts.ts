@@ -90,7 +90,6 @@ export interface AppInfo {
   dbPath: string;
 }
 
-/** Request/response channels (renderer -> main, ipcRenderer.invoke). */
 /** Overview date range: local calendar days, inclusive (YYYY-MM-DD). */
 export interface StatsQuery {
   from: string;
@@ -150,6 +149,99 @@ export interface NoteStats {
   generatedAt: string;
 }
 
+
+// ── Google Drive backup (docs/google-sync.md) ─────────────────────────────
+
+/** What Settings shows. Secrets never leave the main process; only "is it set". */
+export interface SyncSettings {
+  /** Apps Script web app URL (…/exec). Empty = not set up. */
+  url: string;
+  hasSecret: boolean;
+  hasPassphrase: boolean;
+  /** Encrypt backups with the passphrase before they leave this computer. */
+  encrypt: boolean;
+  /** Back up when the app closes (only when notes changed since the last backup). */
+  autoSyncOnClose: boolean;
+  /** How many backups to keep in Google Drive (older ones go to the Drive bin). */
+  keep: number;
+  /** URL + secret (+ passphrase when encrypting) are set. */
+  configured: boolean;
+  lastBackup: BackupResult | null;
+}
+
+/** undefined = keep the stored value; '' clears a secret/passphrase. */
+export interface SyncSettingsUpdate {
+  url?: string;
+  secret?: string;
+  passphrase?: string;
+  encrypt?: boolean;
+  autoSyncOnClose?: boolean;
+  keep?: number;
+}
+
+export interface SyncTestResult {
+  /** Drive folder holding the backups. */
+  folderUrl: string;
+  /** The Google Sheet with the backup log. */
+  sheetUrl: string;
+  backups: number;
+}
+
+export interface BackupOptions {
+  /** Skip (and return skipped: true) when nothing changed since the last backup. */
+  onlyIfChanged?: boolean;
+}
+
+export interface BackupResult {
+  at: string;
+  fileName: string;
+  noteCount: number;
+  categoryCount: number;
+  encrypted: boolean;
+  sizeBytes: number;
+  skipped?: boolean;
+}
+
+/** One backup file in Google Drive, newest first in lists. */
+export interface RemoteBackup {
+  id: string;
+  name: string;
+  createdAt: string;
+  sizeBytes: number;
+  encrypted: boolean;
+  noteCount: number | null;
+  device: string | null;
+}
+
+export interface RestoreResult {
+  backupName: string;
+  backupCreatedAt: string;
+  noteCount: number;
+  categoryCount: number;
+  /** Local copy of the database taken right before the restore. */
+  safetyCopy: string;
+}
+
+/** Content of a backup file (before optional encryption). Validated by shared/backup.ts. */
+export interface BackupSnapshot {
+  format: 'winnotes-backup';
+  version: 1;
+  appVersion: string;
+  createdAt: string;
+  device: string;
+  categories: { id: number; name: string; color: CategoryColor; createdAt: string }[];
+  notes: {
+    id: number;
+    title: string;
+    content: string;
+    pinned: boolean;
+    categoryId: number | null;
+    createdAt: string;
+    updatedAt: string;
+  }[];
+}
+
+/** Request/response channels (renderer -> main, ipcRenderer.invoke). */
 export type IpcChannel =
   | 'app:info'
   | 'app:confirm-close'
@@ -162,7 +254,14 @@ export type IpcChannel =
   | 'categories:list'
   | 'categories:create'
   | 'categories:update'
-  | 'categories:delete';
+  | 'categories:delete'
+  | 'sync:get-settings'
+  | 'sync:save-settings'
+  | 'sync:copy-script'
+  | 'sync:test'
+  | 'sync:backup'
+  | 'sync:list'
+  | 'sync:restore';
 
 /** Event channels (main -> renderer, webContents.send). */
 export type IpcEvent = 'app:close-requested';
@@ -191,5 +290,17 @@ export interface WinNotesApi {
     update(input: CategoryUpdate): Promise<Category>;
     /** Notes in the category become uncategorized. */
     delete(id: number): Promise<boolean>;
+  };
+  /** Backup + restore through the user's own Google Apps Script (docs/google-sync.md). */
+  sync: {
+    getSettings(): Promise<SyncSettings>;
+    saveSettings(update: SyncSettingsUpdate): Promise<SyncSettings>;
+    /** Copies google-apps-script/Code.gs to the clipboard, with the saved secret filled in. */
+    copyScript(): Promise<{ secretIncluded: boolean }>;
+    test(): Promise<SyncTestResult>;
+    backup(options?: BackupOptions): Promise<BackupResult>;
+    list(): Promise<RemoteBackup[]>;
+    /** Replaces ALL local notes + categories with a backup (latest when no id). */
+    restore(fileId?: string): Promise<RestoreResult>;
   };
 }

@@ -3,7 +3,7 @@
 > Living notes for humans and AI agents. **Update at the end of every working session.**
 > Keep it short: state, decisions in flight, next steps. Long-form goes to `docs/`.
 
-_Last updated: 2026-12-09 (v0.5.0)_
+_Last updated: 2026-12-09 (v0.6.0)_
 
 ## Current state
 - ✅ v0.1.0 scaffold: Angular 17 + Material + Bootstrap grid/utilities + Electron 45 + `node:sqlite`. Pushed to GitHub.
@@ -25,8 +25,12 @@ _Last updated: 2026-12-09 (v0.5.0)_
   Charts are hand-made SVG/HTML following the dataviz skill; chart tokens validated (dark mark `#d9784f`).
 - ✅ v0.5.0: **Overview date range filter** — presets (7/30/90 days, This year, All time) + Material
   `mat-date-range-picker`; scopes every panel; day/week/month buckets by range length (ADR-015).
-- ✅ DB schema **v3** (categories, `notes.category_id`, `app_meta`).
-- ✅ Tests: 23 unit tests pass; `npm run e2e` (55 checks incl. Overview date ranges and 150+ notes, real Electron, isolated profile) passes.
+- ✅ v0.6.0: **Google Drive backup & restore** via the user's own Apps Script (`google-apps-script/Code.gs`):
+  Settings card, header cloud button, auto-backup on close (if changed), encrypted by default, restore with
+  safety copy (ADR-016, docs/google-sync.md). Owner still has to deploy the script and paste the /exec URL.
+- ✅ DB schema **v3** (categories, `notes.category_id`, `app_meta`). (v0.6 added no migration.)
+- ✅ Tests: 31 unit tests pass; `npm run e2e` (82 checks incl. Overview date ranges, 150+ notes and Google backup against
+  a fake Google running the real Code.gs) passes on an idle machine.
 - ✅ Fixed v0.1 bug: packaged build had **no global CSS** (CSP blocked Angular's critical-CSS `onload`) → ADR-007.
 
 ## Key decisions (details in docs/decisions.md)
@@ -35,6 +39,7 @@ _Last updated: 2026-12-09 (v0.5.0)_
 - ADR-009 dialogs for every success/error + blocking loader · ADR-010 fonts/assets bundled locally
 - ADR-011 one category per note · ADR-012 seed once per DB · ADR-013 summaries + virtual scroll + auto-compact > 100
 - ADR-004 updated: `baseHref` is `./index.html` (reload fix) · ADR-014 Overview dashboard with hand-made SVG charts · ADR-015 date range semantics
+- ADR-016 Google backup = snapshots to the user's own Apps Script; encrypted; restore replaces all
 
 ## Environment facts
 - Windows 11, Node 26.13, npm 9.8. Angular 17 officially wants Node 18/20 → works, may warn.
@@ -48,10 +53,11 @@ _Last updated: 2026-12-09 (v0.5.0)_
 - TinyMCE GPL means the app must stay GPL/open source. OK? (Otherwise: commercial TinyMCE license or switch editor.)
 
 ## Next steps / ideas
-- [ ] Owner to review v0.4.0 and give next requirements.
+- [ ] Owner: deploy the Apps Script (docs/google-sync.md), paste the /exec URL, run Test connection + a backup.
+- [ ] Optional: merge/two-way sync would need UUIDs + deletion tracking (see ADR-016).
 - [ ] Optional dashboard ideas: edit history (needs a `note_events` table: `updated_at` only keeps the LAST edit).
 - [ ] Optional: multiple tags per note, category colour picker in the UI, drag a note onto a category.
-- [ ] Optional: auto-save, export/import (HTML/Markdown/PDF), DB backup (`VACUUM INTO`), note colours.
+- [ ] Optional: auto-save, export/import (HTML/Markdown/PDF), note colours.
 - [ ] Optional: auto-update (electron-updater), code signing.
 
 ## Gotchas learned
@@ -76,3 +82,6 @@ _Last updated: 2026-12-09 (v0.5.0)_
   the form) breaks the selection. Apply on the picker's `(closed)`, ignore `dateChange` while it is open.
 - e2e: `mat-button-toggle` host clicks do nothing; click `.mat-button-toggle-button`. In JS template strings inside
   steps.js, `\s` becomes `s`: avoid regex escapes there.
+- Electron 45 deprecates sync `safeStorage` (`encryptString`…) → use the `*Async` versions.
+- Apps Script answers POST with a 302 to googleusercontent; Node `fetch` follows it as GET (what Google expects).
+- e2e uses fixed waits: running `npm start` at the same time makes early steps flaky.

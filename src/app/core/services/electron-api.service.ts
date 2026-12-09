@@ -15,12 +15,18 @@ export class ElectronApiService {
   readonly api: WinNotesApi = window.api ?? createBrowserMock();
 }
 
+function toText(html: string): string {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
 function createBrowserMock(): WinNotesApi {
   const KEY = 'winnotes.mock.notes';
   const load = (): Note[] => JSON.parse(localStorage.getItem(KEY) ?? '[]');
   const save = (n: Note[]) => localStorage.setItem(KEY, JSON.stringify(n));
   const sort = (n: Note[]) =>
     n.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
+  const excerpt = (html: string) => toText(html).slice(0, 160);
 
   return {
     app: {
@@ -32,21 +38,26 @@ function createBrowserMock(): WinNotesApi {
         chrome: navigator.userAgent,
         dbPath: `localStorage:${KEY}`,
       }),
+      confirmClose: async () => window.close(),
+      onCloseRequested: () => () => undefined,
     },
     notes: {
       list: async (search) => {
         const q = search?.trim().toLowerCase();
         const all = load();
-        return sort(q ? all.filter((n) => (n.title + n.content).toLowerCase().includes(q)) : all);
+        return sort(q ? all.filter((n) => (n.title + ' ' + toText(n.content)).toLowerCase().includes(q)) : all);
       },
       get: async (id) => load().find((n) => n.id === id) ?? null,
       create: async (input) => {
+        if (!input.title?.trim()) throw new Error('Title is required');
         const all = load();
         const now = new Date().toISOString();
+        const content = input.content ?? '';
         const note: Note = {
           id: Math.max(0, ...all.map((n) => n.id)) + 1,
-          title: input.title,
-          content: input.content ?? '',
+          title: input.title.trim(),
+          content,
+          excerpt: excerpt(content),
           pinned: !!input.pinned,
           createdAt: now,
           updatedAt: now,
@@ -58,9 +69,12 @@ function createBrowserMock(): WinNotesApi {
         const all = load();
         const i = all.findIndex((n) => n.id === input.id);
         if (i < 0) throw new Error(`Note ${input.id} not found`);
-        all[i] = { ...all[i], ...input, updatedAt: new Date().toISOString() };
+        if (input.title !== undefined && !input.title.trim()) throw new Error('Title is required');
+        const next = { ...all[i], ...input, updatedAt: new Date().toISOString() };
+        next.excerpt = excerpt(next.content);
+        all[i] = next;
         save(all);
-        return all[i];
+        return next;
       },
       delete: async (id) => {
         const all = load();

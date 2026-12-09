@@ -1,0 +1,138 @@
+/*
+ * Angular Material 17 (M2 API) theme built from the brand palette.
+ * Default hues are chosen so text on them passes WCAG AA (see docs/branding.md).
+ */
+@use '@angular/material' as mat;
+
+$wn-terracotta: (
+  50: #fbf0eb,
+  100: #f6dace,
+  200: #efbea8,
+  300: #e59e7e,
+  400: #dd8460,
+  500: #d97757,
+  600: #c96442,
+  700: #a64d2a,
+  800: #8a3f22,
+  900: #6e3219,
+  A100: #ffd9c7,
+  A200: #ffb596,
+  A400: #f08c62,
+  A700: #a64d2a,
+  contrast: (
+    50: #1f1e1d,
+    100: #1f1e1d,
+    200: #1f1e1d,
+    300: #1f1e1d,
+    400: #1f1e1d,
+    500: #1f1e1d,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #1f1e1d,
+    A200: #1f1e1d,
+    A400: #1f1e1d,
+    A700: #ffffff,
+  ),
+);
+
+$wn-sage: (
+  50: #eef3ef,
+  100: #d5e2d8,
+  200: #b9cfbe,
+  300: #9cbba4,
+  400: #86ad91,
+  500: #6f9e7e,
+  600: #5f8a6d,
+  700: #4e6b5a,
+  800: #3d5547,
+  900: #2c3e33,
+  A100: #c8f0d3,
+  A200: #9fd5ab,
+  A400: #6fbf83,
+  A700: #2e6b3f,
+  contrast: (
+    50: #1f1e1d,
+    100: #1f1e1d,
+    200: #1f1e1d,
+    300: #1f1e1d,
+    400: #1f1e1d,
+    500: #1f1e1d,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #1f1e1d,
+    A200: #1f1e1d,
+    A400: #1f1e1d,
+    A700: #ffffff,
+  ),
+);
+
+// WCAG-minded type scale: 16px body, 1.6 line height, nothing below 14px.
+$wn-typography: mat.define-typography-config(
+  $font-family: "'Inter', 'Segoe UI', system-ui, sans-serif",
+  $headline-5: mat.define-typography-level(24px, 32px, 600),
+  $headline-6: mat.define-typography-level(20px, 28px, 600),
+  $subtitle-1: mat.define-typography-level(16px, 24px, 500),
+  $subtitle-2: mat.define-typography-level(15px, 22px, 500),
+  $body-1: mat.define-typography-level(16px, 26px, 400),
+  $body-2: mat.define-typography-level(15px, 24px, 400),
+  $caption: mat.define-typography-level(14px, 20px, 400),
+  $button: mat.define-typography-level(15px, 20px, 600, $letter-spacing: 0.01em),
+);
+
+$wn-light: mat.define-light-theme(
+  (
+    color: (
+      primary: mat.define-palette($wn-terracotta, 700, 300, 800),
+      accent: mat.define-palette($wn-sage, 700, 300, 800),
+      warn: mat.define-palette(mat.$red-palette, 800),
+    ),
+    typography: $wn-typography,
+    density: 0,
+  )
+);
+
+$wn-dark: mat.define-dark-theme(
+  (
+    color: (
+      primary: mat.define-palette($wn-terracotta, 300, 100, 400),
+      accent: mat.define-palette($wn-sage, 300, 100, 400),
+      warn: mat.define-palette(mat.$red-palette, 200),
+    ),
+  )
+);
+
+@mixin apply() {
+  @include mat.core();
+  @include mat.all-component-themes($wn-light);
+  @include mat.typography-hierarchy($wn-typography);
+
+  .dark-theme {
+    @include mat.all-component-colors($wn-dark);
+  }
+
+  // Material surfaces follow the paper palette instead of Material greys.
+  // doubled class: beats `.dark-theme .mat-drawer*` from all-component-colors
+  .mat-drawer-container.mat-drawer-container {
+    background-color: var(--wn-desk);
+    color: var(--wn-ink);
+  }
+  .mat-drawer.mat-drawer {
+    background-color: var(--wn-surface);
+    color: var(--wn-ink);
+  }
+  .mat-drawer-side {
+    border-right: 1px solid var(--wn-border);
+  }
+  .mat-mdc-card {
+    --mdc-elevated-card-container-color: var(--wn-paper);
+  }
+  .mat-mdc-dialog-container {
+    --mdc-dialog-container-color: var(--wn-paper);
+    --mdc-dialog-subhead-color: var(--wn-ink);
+    --mdc-dialog-supporting-text-color: var(--wn-ink);
+  }
+}

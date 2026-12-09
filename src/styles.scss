@@ -1,40 +1,30 @@
 /*
- * Global styles.
- * - Angular Material = components + theme (this file).
- * - Bootstrap = ONLY grid + utilities (loaded in angular.json, NOT full bootstrap,
- *   so it never fights Material's component styles). See docs/ui-guidelines.md.
- * - Fonts are bundled from npm (offline app) via angular.json styles: @fontsource/roboto + material-icons.
+ * Global styles. Order matters.
+ * - Fonts (Inter, Caveat, Patrick Hand, JetBrains Mono), Material Icons, Bootstrap grid + utilities
+ *   are loaded from npm via angular.json "styles" (offline app, no CDN).
+ * - Bootstrap = ONLY grid + utilities, so it never fights Material's component styles.
+ * - Brand tokens + Material theme + paper look live in src/styles/*. See docs/branding.md.
  */
-@use '@angular/material' as mat;
+@use 'tokens';
+@use 'theme';
+@use 'paper';
+@use 'tinymce';
 
-@include mat.core();
-
-$primary: mat.define-palette(mat.$indigo-palette);
-$accent: mat.define-palette(mat.$amber-palette, A200, A100, A400);
-$warn: mat.define-palette(mat.$red-palette);
-
-$light-theme: mat.define-light-theme((
-  color: (primary: $primary, accent: $accent, warn: $warn),
-  typography: mat.define-typography-config(),
-  density: 0,
-));
-
-$dark-theme: mat.define-dark-theme((
-  color: (primary: $primary, accent: $accent, warn: $warn),
-));
-
-@include mat.all-component-themes($light-theme);
-
-// Toggled by ThemeService (adds .dark-theme to <body>)
-.dark-theme {
-  @include mat.all-component-colors($dark-theme);
-}
+@include theme.apply();
 
 html,
 body {
   height: 100%;
   margin: 0;
-  font-family: Roboto, 'Helvetica Neue', sans-serif;
+}
+
+body {
+  font-family: var(--wn-font-ui);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--wn-ink);
+  background: var(--wn-desk);
+  -webkit-font-smoothing: antialiased;
 }
 
 // Bootstrap grid ships without reboot; keep box-sizing consistent.
@@ -44,10 +34,48 @@ body {
   box-sizing: border-box;
 }
 
+// WCAG 2.4.7 / 2.4.11 — always-visible keyboard focus.
+:focus-visible {
+  outline: 3px solid var(--wn-focus);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--wn-accent);
+}
+
+.text-muted-ink {
+  color: var(--wn-ink-muted);
+}
+
 .h-100vh {
   height: 100vh;
 }
 
 .min-h-0 {
   min-height: 0;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+// WCAG 2.3.3 — respect "reduce motion".
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

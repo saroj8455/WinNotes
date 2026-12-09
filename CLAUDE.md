@@ -5,9 +5,11 @@ Guidance for Claude Code (and any AI assistant) working in this repo.
 Cross-tool agent rules live in [AGENT.md](AGENT.md). This file adds Claude-specific notes; when they conflict, AGENT.md wins.
 
 ## Project in one paragraph
-WinNotes is a **Windows desktop app**: Angular 17 (standalone components + signals) with Angular Material for UI,
-Bootstrap 5 **grid + utilities only** for layout, Electron 45 as the shell, and a **local SQLite** database via
-Node's built-in `node:sqlite` (no native modules). Packaged with electron-builder (NSIS installer + portable exe).
+WinNotes is a **Windows desktop notes app** with a "paper on a desk" look (lined paper, paperclips, handwritten
+headings, warm terracotta brand, WCAG 2.1 AA). Angular 17 (standalone + signals) with Angular Material for UI,
+Bootstrap 5 **grid + utilities only** for layout, **TinyMCE 8 self-hosted (GPL)** for rich text with **Prism**
+code highlighting, Electron 45 as the shell, and **local SQLite** via Node's built-in `node:sqlite`.
+Packaged with electron-builder (NSIS installer + portable exe).
 
 ## Commands
 | Task | Command |
@@ -18,43 +20,56 @@ Node's built-in `node:sqlite` (no native modules). Packaged with electron-builde
 | Run built app locally | `npm run electron:prod` |
 | Windows installer + portable | `npm run dist:win` → `release/` |
 | Typecheck both sides | `npm run typecheck` |
-| Unit tests (Karma) | `npm test` |
+| Unit tests | `npx ng test --watch=false --browsers=ChromeHeadless` |
+| **End-to-end (real Electron, isolated DB, screenshots)** | `npm run e2e` (or `e2e:only` after a build) |
+| Re-render app icon from SVG | `npm run icon` |
 
 ## Layout (where things go)
 ```
 electron/            Main process (Node). CommonJS, compiled by tsconfig.electron.json -> dist-electron/
-  main.ts            Window, lifecycle, single-instance lock
-  preload.ts         contextBridge -> window.api   (sandboxed: may only import 'electron')
-  ipc/index.ts       ipcMain.handle(...) for every channel
+  main.ts            Window, lifecycle, single-instance lock, CLOSE CONFIRMATION handshake
+  preload.ts         contextBridge -> window.api (sandboxed: may only import 'electron')
+  ipc/index.ts       ipcMain.handle(...) for every channel + input validation
   db/database.ts     open/close SQLite, DB path
-  db/migrations.ts   forward-only migrations (PRAGMA user_version)
+  db/migrations.ts   forward-only migrations (PRAGMA user_version) — currently v2
   db/*.repository.ts SQL lives ONLY here
-shared/contracts.ts  TYPES ONLY shared by main/preload/renderer (IPC channel names + API + models)
-src/app/core/        Services: ElectronApiService (bridge + browser mock), stores, ThemeService
-src/app/layout/      Shell (toolbar + sidenav)
-src/app/features/    One folder per feature, lazy-loaded routes
+  db/html-text.ts    HTML -> plain text (search + excerpts)
+shared/contracts.ts  TYPES ONLY: IpcChannel, IpcEvent, WinNotesApi, models
+src/styles/          _tokens (CSS vars, light/dark) · _theme (Material) · _paper · _tinymce
+src/assets/editor/   CSS inside the TinyMCE iframe (lined paper)
+src/app/core/        ElectronApiService (bridge + browser mock), NotesStore, ThemeService,
+                     LoadingService (blocking loader), UiActionService (loader + dialogs), utils/errors
+src/app/shared/      dialogs/ (Alert, Confirm, DialogService) · components/ (paperclip, logo, loading overlay)
+src/app/layout/      Shell (branded header + sidenav)
+src/app/features/    notes/ (page, editor-config.ts) · settings/
+tools/e2e/           Electron end-to-end smoke test
 docs/                All project documentation
 ```
 
 ## Rules that bite if ignored
-1. **`shared/contracts.ts` must stay types-only.** The sandboxed preload can't `require` local files. Use string-literal unions, not enums/consts.
-2. **Renderer never touches Node/SQLite.** Flow is always: Component → Store/Service → `ElectronApiService` → `window.api` → IPC → repository → SQLite.
-3. **Never use `window.api` directly in components**; inject `ElectronApiService`.
-4. **Adding an IPC call = 4 edits**: `shared/contracts.ts` (channel + API type), `electron/preload.ts`, `electron/ipc/index.ts`, the repository. Also update the browser mock in `electron-api.service.ts`. See [docs/ipc.md](docs/ipc.md).
-5. **Schema changes = append a migration** in `electron/db/migrations.ts`. Never edit a released one. See [docs/database.md](docs/database.md).
-6. **Hash routing stays on** (`withHashLocation`) and `baseHref` stays `./`: the packaged app loads over `file://`.
-7. **Bootstrap: grid + utilities only.** Do not import full `bootstrap.css`/reboot or Bootstrap JS components; use Material for components.
-8. **Offline app:** no CDN fonts/scripts. CSP in `src/index.html` blocks remote resources.
-9. **Do not add `better-sqlite3`** or other native modules without reading ADR-002 in [docs/decisions.md](docs/decisions.md).
-10. Angular code: standalone components, `inject()`, signals, new control flow (`@if`, `@for`). No NgModules.
+1. **`shared/contracts.ts` must stay types-only.** The sandboxed preload can't `require` local files.
+2. **Renderer never touches Node/SQLite.** Flow: Component → Store → `ElectronApiService` → `window.api` → IPC → repository.
+3. **Every user action uses `UiActionService.run()`** (blocking loader, then a success/error **Material dialog with OK**).
+   Confirmations use `DialogService.confirm()` (`danger: true` for destructive). No snackbars, `alert()`, or `confirm()`.
+4. **Colours/fonts only via `var(--wn-*)` tokens.** Check contrast (≥ 4.5:1) for any new text colour; see docs/branding.md.
+5. **CSP is strict** (`script-src 'self'`). Keep `inlineCritical: false` in angular.json (ADR-007). Never add inline handlers.
+6. **Adding an IPC call = 4 edits** + browser mock. Main→renderer events go in `IpcEvent`; wrap callbacks in `NgZone.run`.
+7. **Schema changes = append a migration.** Never edit a released one.
+8. **Hash routing + `baseHref ./`** stay (file://). TinyMCE paths are relative (`tinymce/...`) for the same reason.
+9. **Bootstrap: grid + utilities only.** `list-unstyled` and similar "content" classes are NOT available.
+10. **TinyMCE is GPL** (ADR-008); `package.json` license is GPL-2.0-or-later. Flag licensing if asked to change editors or close the source.
+11. **Do not add native modules** (no C++ toolchain; ADR-002).
+12. Angular: standalone, `inject()`, signals, `@if/@for`. No NgModules.
 
 ## Environment quirks
-- Dev machine runs **Node 26**; Angular 17 officially supports Node 18/20 — CLI works but may warn.
-- No Visual Studio C++ build tools installed → native npm modules will not compile.
-- `node:sqlite` prints an `ExperimentalWarning` in the console; harmless.
-- Dev DB and prod DB are the same file: `%APPDATA%\WinNotes\data\winnotes.db`.
+- Node 26 on the dev box; Angular 17 officially wants 18/20 — works, may warn.
+- No Visual Studio C++ build tools → native npm modules will not compile.
+- `node:sqlite` prints an `ExperimentalWarning`; harmless.
+- Dev DB and prod DB are the same file: `%APPDATA%\WinNotes\data\winnotes.db`. E2E uses `%TEMP%\winnotes-e2e`.
+- **Dev mode hides production-only bugs** (CSS inlining/CSP). Always finish with `npm run e2e`.
+- When verifying UI visually, read the PNGs from `%TEMP%\winnotes-e2e\shots\`.
 
 ## When you finish a task
-- Run `npm run typecheck` and `npm run build`.
-- Update [memory.md](memory.md) (state/next steps) and the relevant `docs/` page; add a line to [docs/changelog.md](docs/changelog.md).
-- Record any non-obvious decision in [docs/decisions.md](docs/decisions.md).
+- `npm run typecheck`, unit tests, `npm run e2e` (add steps for new flows).
+- Update [memory.md](memory.md), the relevant `docs/` page, [docs/changelog.md](docs/changelog.md);
+  record decisions in [docs/decisions.md](docs/decisions.md).

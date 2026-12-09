@@ -1,0 +1,69 @@
+/*
+ * Design tokens — WinNotes "paper desk" brand.
+ * Warm, Claude-inspired palette (cream paper, ink, terracotta) — original values, no third-party assets.
+ * Every text/background pair below meets WCAG 2.1 AA (≥ 4.5:1). Ratios are documented in docs/branding.md.
+ * Components should use these CSS variables, not hard-coded colours.
+ */
+
+:root {
+  // Surfaces
+  --wn-desk: #f0eee6;          // app background ("the desk")
+  --wn-surface: #faf9f5;       // header, sidebar
+  --wn-paper: #fffdf8;         // note sheets, cards, dialogs
+  --wn-paper-edge: #e9e4d8;    // paper borders
+  --wn-line: #e6dfd1;          // ruled lines
+  --wn-margin: #e8a598;        // notebook margin line (decorative, non-text)
+
+  // Ink (text)
+  --wn-ink: #1f1e1d;           // 16.4:1 on paper
+  --wn-ink-muted: #5e5d59;     //  6.5:1 on paper, 5.7:1 on desk
+  --wn-accent: #a64d2a;        //  5.6:1 on paper, 4.9:1 on desk (terracotta, brand)
+  --wn-accent-soft: #f6dace;   // selected/hover tint (background only)
+  --wn-danger: #b3261e;        //  6.4:1 on paper
+  --wn-success: #2e6b3f;       //  6.3:1 on paper
+
+  // Objects
+  --wn-clip: #8c8a84;          // paperclip metal
+  --wn-clip-accent: #c96442;   // pinned paperclip
+  --wn-focus: #a64d2a;         // focus ring (4.9:1 vs desk; WCAG needs 3:1)
+  --wn-border: rgba(31, 30, 29, 0.12);
+  --wn-shadow: 0 1px 2px rgba(60, 40, 20, 0.08), 0 6px 18px rgba(60, 40, 20, 0.08);
+  --wn-shadow-lift: 0 2px 4px rgba(60, 40, 20, 0.1), 0 12px 28px rgba(60, 40, 20, 0.14);
+
+  // Typography
+  --wn-font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --wn-font-hand: 'Caveat', 'Segoe Print', cursive;          // display only, ≥ 24px
+  --wn-font-note: var(--wn-font-ui);                         // note body (switchable)
+  --wn-font-mono: 'JetBrains Mono', Consolas, monospace;
+
+  --wn-radius: 10px;
+  --wn-header-h: 64px;
+}
+
+.dark-theme {
+  --wn-desk: #1c1b19;
+  --wn-surface: #232220;
+  --wn-paper: #2b2a27;
+  --wn-paper-edge: #3a3834;
+  --wn-line: #3a3834;
+  --wn-margin: #7a4436;
+
+  --wn-ink: #eceae3;           // 11.9:1 on paper
+  --wn-ink-muted: #b5b2a8;     //  6.8:1 on paper
+  --wn-accent: #e59e7e;        //  6.5:1 on paper
+  --wn-accent-soft: #4a3229;
+  --wn-danger: #f2b8b5;
+  --wn-success: #9fd5ab;
+
+  --wn-clip: #a7a49c;
+  --wn-clip-accent: #e59e7e;
+  --wn-focus: #e59e7e;
+  --wn-border: rgba(255, 255, 255, 0.12);
+  --wn-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.35);
+  --wn-shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.45), 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+// Settings → "Handwritten note text"
+.handwriting {
+  --wn-font-note: 'Patrick Hand', var(--wn-font-hand);
+}

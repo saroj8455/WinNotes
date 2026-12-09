@@ -1,0 +1,41 @@
+/*
+ * TinyMCE chrome (toolbar) blended into the paper sheet.
+ * The editable content itself is styled in src/assets/editor/paper-content.css (inside the iframe).
+ */
+.wn-editor {
+  .tox-tinymce {
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  .tox .tox-editor-header {
+    box-shadow: none !important;
+    border-bottom: 1px dashed var(--wn-paper-edge) !important;
+    padding: 0 !important;
+  }
+  .tox .tox-toolbar,
+  .tox .tox-toolbar__overflow,
+  .tox .tox-toolbar__primary,
+  .tox .tox-editor-header,
+  .tox:not(.tox-tinymce-inline) .tox-editor-header {
+    background: var(--wn-paper) !important;
+  }
+  .tox .tox-tbtn {
+    color: var(--wn-ink);
+    svg {
+      fill: var(--wn-ink) !important;
+    }
+    &:hover {
+      background: var(--wn-accent-soft) !important;
+    }
+  }
+  .tox .tox-tbtn--enabled,
+  .tox .tox-tbtn--enabled:hover {
+    background: var(--wn-accent-soft) !important;
+  }
+  .tox .tox-tbtn--select .tox-tbtn__select-label {
+    color: var(--wn-ink);
+  }
+  .tox .tox-edit-area::before {
+    border-color: transparent !important; // TinyMCE's own focus outline; the sheet shows focus instead
+  }
+}

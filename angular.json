@@ -29,36 +29,102 @@
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
-              "src/favicon.ico",
-              "src/assets"
+              "src/assets",
+              {
+                "glob": "**/*",
+                "input": "node_modules/tinymce",
+                "output": "tinymce",
+                "ignore": [
+                  "**/*.d.ts",
+                  "**/*.md",
+                  "**/*.json",
+                  "**/*.txt",
+                  "tinymce.js"
+                ]
+              },
+              {
+                "glob": "{latin-*.css,files/*-latin-*-normal.woff2}",
+                "input": "node_modules/@fontsource/inter",
+                "output": "assets/fonts/inter"
+              },
+              {
+                "glob": "{latin-*.css,files/*-latin-*-normal.woff2}",
+                "input": "node_modules/@fontsource/patrick-hand",
+                "output": "assets/fonts/patrick-hand"
+              },
+              {
+                "glob": "{latin-*.css,files/*-latin-*-normal.woff2}",
+                "input": "node_modules/@fontsource/jetbrains-mono",
+                "output": "assets/fonts/jetbrains-mono"
+              },
+              {
+                "glob": "prism-tomorrow.min.css",
+                "input": "node_modules/prismjs/themes",
+                "output": "assets/vendor"
+              }
             ],
             "styles": [
-              "node_modules/@fontsource/roboto/300.css",
-              "node_modules/@fontsource/roboto/400.css",
-              "node_modules/@fontsource/roboto/500.css",
+              "node_modules/@fontsource/inter/latin-400.css",
+              "node_modules/@fontsource/inter/latin-500.css",
+              "node_modules/@fontsource/inter/latin-600.css",
+              "node_modules/@fontsource/inter/latin-700.css",
+              "node_modules/@fontsource/caveat/latin-500.css",
+              "node_modules/@fontsource/caveat/latin-700.css",
+              "node_modules/@fontsource/patrick-hand/latin-400.css",
+              "node_modules/@fontsource/jetbrains-mono/latin-400.css",
               "node_modules/material-icons/iconfont/filled.css",
               "node_modules/bootstrap/dist/css/bootstrap-grid.min.css",
               "node_modules/bootstrap/dist/css/bootstrap-utilities.min.css",
               "src/styles.scss"
             ],
-            "scripts": [],
-            "baseHref": "./"
+            "scripts": [
+              "node_modules/prismjs/prism.js",
+              "node_modules/prismjs/components/prism-typescript.min.js",
+              "node_modules/prismjs/components/prism-json.min.js",
+              "node_modules/prismjs/components/prism-bash.min.js",
+              "node_modules/prismjs/components/prism-powershell.min.js",
+              "node_modules/prismjs/components/prism-sql.min.js",
+              "node_modules/prismjs/components/prism-python.min.js",
+              "node_modules/prismjs/components/prism-java.min.js",
+              "node_modules/prismjs/components/prism-csharp.min.js",
+              "node_modules/prismjs/components/prism-c.min.js",
+              "node_modules/prismjs/components/prism-cpp.min.js",
+              "node_modules/prismjs/components/prism-go.min.js",
+              "node_modules/prismjs/components/prism-rust.min.js",
+              "node_modules/prismjs/components/prism-yaml.min.js",
+              "node_modules/prismjs/components/prism-markdown.min.js",
+              "node_modules/prismjs/components/prism-scss.min.js"
+            ],
+            "baseHref": "./",
+            "stylePreprocessorOptions": {
+              "includePaths": [
+                "src/styles"
+              ]
+            }
           },
           "configurations": {
             "production": {
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "1mb",
-                  "maximumError": "2mb"
+                  "maximumWarning": "1.5mb",
+                  "maximumError": "3mb"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kb",
-                  "maximumError": "8kb"
+                  "maximumWarning": "6kb",
+                  "maximumError": "10kb"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
             },
             "development": {
               "optimization": false,
@@ -99,19 +165,77 @@
             "tsConfig": "tsconfig.spec.json",
             "inlineStyleLanguage": "scss",
             "assets": [
-              "src/favicon.ico",
-              "src/assets"
+              "src/assets",
+              {
+                "glob": "**/*",
+                "input": "node_modules/tinymce",
+                "output": "tinymce",
+                "ignore": [
+                  "**/*.d.ts",
+                  "**/*.md",
+                  "**/*.json",
+                  "**/*.txt",
+                  "tinymce.js"
+                ]
+              },
+              {
+                "glob": "{latin-*.css,files/*-latin-*-normal.woff2}",
+                "input": "node_modules/@fontsource/inter",
+                "output": "assets/fonts/inter"
+              },
+              {
+                "glob": "{latin-*.css,files/*-latin-*-normal.woff2}",
+                "input": "node_modules/@fontsource/patrick-hand",
+                "output": "assets/fonts/patrick-hand"
+              },
+              {
+                "glob": "{latin-*.css,files/*-latin-*-normal.woff2}",
+                "input": "node_modules/@fontsource/jetbrains-mono",
+                "output": "assets/fonts/jetbrains-mono"
+              },
+              {
+                "glob": "prism-tomorrow.min.css",
+                "input": "node_modules/prismjs/themes",
+                "output": "assets/vendor"
+              }
             ],
             "styles": [
-              "node_modules/@fontsource/roboto/300.css",
-              "node_modules/@fontsource/roboto/400.css",
-              "node_modules/@fontsource/roboto/500.css",
+              "node_modules/@fontsource/inter/latin-400.css",
+              "node_modules/@fontsource/inter/latin-500.css",
+              "node_modules/@fontsource/inter/latin-600.css",
+              "node_modules/@fontsource/inter/latin-700.css",
+              "node_modules/@fontsource/caveat/latin-500.css",
+              "node_modules/@fontsource/caveat/latin-700.css",
+              "node_modules/@fontsource/patrick-hand/latin-400.css",
+              "node_modules/@fontsource/jetbrains-mono/latin-400.css",
               "node_modules/material-icons/iconfont/filled.css",
               "node_modules/bootstrap/dist/css/bootstrap-grid.min.css",
               "node_modules/bootstrap/dist/css/bootstrap-utilities.min.css",
               "src/styles.scss"
             ],
-            "scripts": []
+            "scripts": [
+              "node_modules/prismjs/prism.js",
+              "node_modules/prismjs/components/prism-typescript.min.js",
+              "node_modules/prismjs/components/prism-json.min.js",
+              "node_modules/prismjs/components/prism-bash.min.js",
+              "node_modules/prismjs/components/prism-powershell.min.js",
+              "node_modules/prismjs/components/prism-sql.min.js",
+              "node_modules/prismjs/components/prism-python.min.js",
+              "node_modules/prismjs/components/prism-java.min.js",
+              "node_modules/prismjs/components/prism-csharp.min.js",
+              "node_modules/prismjs/components/prism-c.min.js",
+              "node_modules/prismjs/components/prism-cpp.min.js",
+              "node_modules/prismjs/components/prism-go.min.js",
+              "node_modules/prismjs/components/prism-rust.min.js",
+              "node_modules/prismjs/components/prism-yaml.min.js",
+              "node_modules/prismjs/components/prism-markdown.min.js",
+              "node_modules/prismjs/components/prism-scss.min.js"
+            ],
+            "stylePreprocessorOptions": {
+              "includePaths": [
+                "src/styles"
+              ]
+            }
           }
         }
       }

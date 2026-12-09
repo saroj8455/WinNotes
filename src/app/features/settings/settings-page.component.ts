@@ -1,27 +1,47 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
-import { MatListModule } from '@angular/material/list';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ElectronApiService } from '@core/services/electron-api.service';
+import { ThemeService } from '@core/services/theme.service';
+import { UiActionService } from '@core/services/ui-action.service';
 import type { AppInfo } from '@shared/contracts';
 
-/** Shows runtime + database info. Handy for debugging installs. */
+/** Appearance preferences + runtime/database info. */
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [MatCardModule, MatListModule],
+  imports: [MatCardModule, MatSlideToggleModule],
   template: `
-    <div class="container-fluid p-3">
-      <div class="row">
-        <div class="col-12 col-lg-8">
-          <mat-card>
+    <div class="container-fluid p-4">
+      <h1 class="wn-hand page-title mb-3">Settings</h1>
+      <div class="row g-4">
+        <div class="col-12 col-xl-6">
+          <mat-card class="h-100">
+            <mat-card-header><mat-card-title>Appearance</mat-card-title></mat-card-header>
+            <mat-card-content class="pt-3 d-flex flex-column gap-3">
+              <mat-slide-toggle color="primary" [checked]="theme.dark()" (change)="theme.dark.set($event.checked)">
+                Dark theme
+              </mat-slide-toggle>
+              <mat-slide-toggle color="primary" [checked]="theme.handwriting()" (change)="theme.handwriting.set($event.checked)">
+                Handwritten note text
+              </mat-slide-toggle>
+              <div class="sample wn-paper wn-ruled" aria-label="Preview">
+                <span class="wn-hand sample-title">Shopping list</span>
+                <span class="sample-body">Milk, coffee beans, and paperclips.</span>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+        <div class="col-12 col-xl-6">
+          <mat-card class="h-100">
             <mat-card-header><mat-card-title>About</mat-card-title></mat-card-header>
             <mat-card-content>
               @if (info(); as i) {
-                <mat-list>
-                  <mat-list-item><span matListItemTitle>App</span><span matListItemLine>{{ i.name }} {{ i.version }}</span></mat-list-item>
-                  <mat-list-item><span matListItemTitle>Electron / Node / Chrome</span><span matListItemLine>{{ i.electron }} / {{ i.node }} / {{ i.chrome }}</span></mat-list-item>
-                  <mat-list-item><span matListItemTitle>Database file</span><span matListItemLine class="text-break">{{ i.dbPath }}</span></mat-list-item>
-                </mat-list>
+                <dl class="about m-0 pt-2">
+                  <dt>App</dt><dd>{{ i.name }} {{ i.version }}</dd>
+                  <dt>Electron / Node / Chrome</dt><dd>{{ i.electron }} / {{ i.node }} / {{ i.chrome }}</dd>
+                  <dt>Database file</dt><dd class="text-break">{{ i.dbPath }}</dd>
+                </dl>
               }
             </mat-card-content>
           </mat-card>
@@ -29,12 +49,27 @@ import type { AppInfo } from '@shared/contracts';
       </div>
     </div>
   `,
+  styles: `
+    .page-title { font-family: var(--wn-font-hand); font-weight: 700; font-size: 44px; line-height: 52px; margin: 0; }
+    .about dt { font-weight: 600; margin-top: 12px; }
+    .about dd { margin: 0; color: var(--wn-ink-muted); }
+    .sample { display: flex; flex-direction: column; padding: 14px 18px 14px 56px; line-height: 28px; }
+    .sample-title { font-size: 28px; }
+    .sample-body { font-family: var(--wn-font-note); font-size: 17px; }
+    :host-context(.handwriting) .sample-body { font-size: 20px; }
+  `,
 })
 export class SettingsPageComponent implements OnInit {
   private readonly api = inject(ElectronApiService).api;
+  private readonly ui = inject(UiActionService);
+  readonly theme = inject(ThemeService);
   readonly info = signal<AppInfo | null>(null);
 
   async ngOnInit(): Promise<void> {
-    this.info.set(await this.api.app.info());
+    const info = await this.ui.run(() => this.api.app.info(), {
+      busy: 'Loading…',
+      errorTitle: "Couldn't read app information",
+    });
+    this.info.set(info ?? null);
   }
 }

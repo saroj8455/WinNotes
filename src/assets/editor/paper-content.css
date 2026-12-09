@@ -1,0 +1,131 @@
+/*
+ * Styles INSIDE the TinyMCE iframe (the editable note).
+ * Colour/font variables are injected per theme via `content_style` (see editor-config.ts),
+ * so this file only uses var(--...) values.
+ * Lined-paper rhythm: 28px line height == ruled line spacing.
+ */
+html {
+  background: var(--paper);
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  /* padding-top == background-position-y of the lines, so text sits on the ruling */
+  padding: 14px 28px 56px 60px;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--font-size);
+  line-height: 28px;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, transparent 39px, var(--margin) 39px, var(--margin) 41px, transparent 41px),
+    linear-gradient(to bottom, transparent 27px, var(--line) 27px, var(--line) 28px);
+  background-size: 100% 100%, 100% 28px;
+  background-repeat: no-repeat, repeat-y;
+  background-position: 0 0, 0 14px;
+  caret-color: var(--accent);
+}
+
+p,
+ul,
+ol,
+blockquote,
+table {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Caveat', var(--font);
+  font-weight: 700;
+  margin: 0;
+  line-height: 56px;
+}
+h1 { font-size: 40px; }
+h2 { font-size: 34px; }
+h3 { font-size: 28px; line-height: 28px; }
+h4, h5, h6 { font-size: 1em; margin: 0; }
+
+ul,
+ol {
+  padding-left: 28px;
+}
+
+blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 14px;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+hr {
+  border: 0;
+  border-top: 1px dashed var(--ink-muted);
+  margin: 13px 0 14px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+table {
+  border-collapse: collapse;
+  background: var(--paper);
+}
+td,
+th {
+  border: 1px solid var(--line-strong);
+  padding: 0 8px;
+}
+
+/* Inline code */
+:not(pre) > code {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.86em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--code-inline-bg);
+}
+
+/* Code blocks (codesample plugin + Prism). Colours from prism-tomorrow. */
+pre[class*='language-'] {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  tab-size: 2;
+  overflow: auto;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+pre[class*='language-'] code {
+  font-family: inherit;
+  background: none;
+  padding: 0;
+}
+
+/* TinyMCE's skin ships Prism's default theme, which boxes operators; prism-tomorrow doesn't. */
+pre[class*='language-'] .token.operator,
+pre[class*='language-'] .token.entity,
+pre[class*='language-'] .token.url,
+pre[class*='language-'] .token.string {
+  background: none;
+}
+
+/* Placeholder ("Start writing…") aligned with the text column, not the page edge. */
+.mce-content-body[data-mce-placeholder]:not(.mce-visualblocks)::before {
+  left: 60px !important;
+  top: 14px;
+  line-height: 28px;
+  color: var(--ink-muted);
+  font-style: italic;
+}

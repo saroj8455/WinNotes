@@ -12,6 +12,8 @@ export const routes: Routes = [
         title: 'Notes · WinNotes',
         loadComponent: () =>
           import('./features/notes/notes-page.component').then((m) => m.NotesPageComponent),
+        // Ask before leaving with unsaved edits.
+        canDeactivate: [(page: { canLeave(): Promise<boolean> }) => page.canLeave()],
       },
       {
         path: 'settings',

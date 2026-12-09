@@ -12,7 +12,10 @@
 export interface Note {
   id: number;
   title: string;
+  /** Rich text (HTML produced by the TinyMCE editor). */
   content: string;
+  /** Plain-text preview (first ~160 chars of the content, tags stripped). */
+  excerpt: string;
   pinned: boolean;
   createdAt: string; // ISO-8601 (UTC)
   updatedAt: string; // ISO-8601 (UTC)
@@ -40,19 +43,27 @@ export interface AppInfo {
   dbPath: string;
 }
 
-/** Every IPC channel name. Keep in sync with preload + handlers. */
+/** Request/response channels (renderer -> main, ipcRenderer.invoke). */
 export type IpcChannel =
   | 'app:info'
+  | 'app:confirm-close'
   | 'notes:list'
   | 'notes:get'
   | 'notes:create'
   | 'notes:update'
   | 'notes:delete';
 
+/** Event channels (main -> renderer, webContents.send). */
+export type IpcEvent = 'app:close-requested';
+
 /** The API exposed on `window.api` by electron/preload.ts. */
 export interface WinNotesApi {
   app: {
     info(): Promise<AppInfo>;
+    /** User confirmed the close dialog: main process closes the window. */
+    confirmClose(): Promise<void>;
+    /** Main process asks the renderer to confirm closing. Returns an unsubscribe fn. */
+    onCloseRequested(callback: () => void): () => void;
   };
   notes: {
     list(search?: string): Promise<Note[]>;

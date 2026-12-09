@@ -10,7 +10,7 @@
 `app.getPath('userData')/data/winnotes.db` → `C:\Users\<you>\AppData\Roaming\WinNotes\data\winnotes.db`.
 Dev and production use the same file. To reset, close the app and delete the folder.
 
-## Schema (v1)
+## Schema (current: v2)
 ```sql
 CREATE TABLE notes (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -18,10 +18,19 @@ CREATE TABLE notes (
   content    TEXT    NOT NULL DEFAULT '',
   pinned     INTEGER NOT NULL DEFAULT 0,          -- boolean 0/1
   created_at TEXT    NOT NULL DEFAULT (ISO-8601 UTC now),
-  updated_at TEXT    NOT NULL DEFAULT (ISO-8601 UTC now)
+  updated_at TEXT    NOT NULL DEFAULT (ISO-8601 UTC now),
+  content_text TEXT  NOT NULL DEFAULT ''           -- v2: plain-text copy of content
 );
 CREATE INDEX idx_notes_updated ON notes(updated_at DESC);
 ```
+| Version | Change |
+|---|---|
+| v1 | `notes` table (content = plain text) |
+| v2 | `content` becomes HTML from the rich-text editor; adds `content_text` (plain text for search + previews). Existing rows are backfilled with `content_text = content`. |
+
+`content_text` is computed in the repository on every create/update by `htmlToText()` (`electron/db/html-text.ts`).
+It is a small regex-based converter for editor output, not a general HTML parser. Search (`LIKE`) runs on `title` and
+`content_text`, so HTML tags never match.
 
 ## Migrations
 File: `electron/db/migrations.ts`. Array of SQL strings; **index + 1 = version** stored in `PRAGMA user_version`.
@@ -32,9 +41,9 @@ On startup `runMigrations()` applies every migration above the current version, 
 2. Update the repository + `shared/contracts.ts` models.
 3. Update the schema section above and add a changelog entry.
 
-Example (v2):
+Example (a future v3):
 ```ts
-// v2 — tags
+// v3 — tags
 `
 CREATE TABLE tags (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE);
 CREATE TABLE note_tags (

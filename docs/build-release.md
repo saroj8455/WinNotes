@@ -27,12 +27,15 @@ In `package.json` → `"build"`:
   "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false, "createDesktopShortcut": true }
 }
 ```
+The installer includes TinyMCE (~11 MB of static files under `tinymce/`), which is GPL (ADR-008).
+
 All Angular/Electron packages are devDependencies and get bundled at build time, so `node_modules` is not shipped
 (small installer). If you add a **runtime** dependency used by the main process, put it in `dependencies`.
 
 ## App icon
-Place a 256×256 `build/icon.ico`. electron-builder uses it automatically; without it, the default Electron icon is used.
-Also replace `src/favicon.ico`.
+`build/icon.png` (512×512) is rendered from `src/assets/brand/logo.svg`. electron-builder converts it into the
+exe/installer icon, and the dev window uses it too. The favicon is the SVG itself.
+After editing the SVG, re-render with `npm run icon` (`tools/render-icon.js`, Electron offscreen capture).
 
 ## Versioning
 Bump `version` in `package.json` (semver). The installer name and `app.getVersion()` use it.

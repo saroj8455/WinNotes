@@ -7,11 +7,23 @@ The single source of truth is `shared/contracts.ts`.
 | Channel | `window.api` method | Args | Returns |
 |---|---|---|---|
 | `app:info` | `app.info()` | none | `AppInfo` (versions, DB path) |
-| `notes:list` | `notes.list(search?)` | `string?` | `Note[]` (pinned first, newest first) |
+| `app:confirm-close` | `app.confirmClose()` | none | `void`; the main process closes the window |
+| `notes:list` | `notes.list(search?)` | `string?` | `Note[]` (pinned first, newest first; search = title + plain text) |
 | `notes:get` | `notes.get(id)` | `number` | `Note \| null` |
-| `notes:create` | `notes.create(input)` | `NoteCreate` | `Note` (throws if title empty) |
+| `notes:create` | `notes.create(input)` | `NoteCreate` | `Note` (throws if title is empty or longer than 200) |
 | `notes:update` | `notes.update(input)` | `NoteUpdate` (partial + id) | `Note` |
 | `notes:delete` | `notes.delete(id)` | `number` | `boolean` |
+
+`Note.content` is HTML (TinyMCE). `Note.excerpt` is a ≤160-character plain-text preview made in the main process.
+Handlers validate ids (positive integers) and titles.
+
+## Events (main → renderer)
+| Event | Subscribe | Meaning |
+|---|---|---|
+| `app:close-requested` | `app.onCloseRequested(cb)` returns an unsubscribe fn | The user tried to close the window; show the confirmation dialog |
+
+Event names live in `IpcEvent` in `shared/contracts.ts`. The preload wraps `ipcRenderer.on` and never exposes it.
+Callbacks arrive **outside Angular's zone**, so wrap the handler in `NgZone.run()`.
 
 Naming: `<domain>:<action>`, lowercase.
 
@@ -28,8 +40,8 @@ TypeScript enforces steps 1, 3, and 4 (the preload object must satisfy `WinNotes
 
 ## Errors
 An error thrown in a handler rejects the renderer Promise. The message arrives as
-`Error invoking remote method 'x': Error: <message>`. Catch it in the store or component and show a `MatSnackBar`.
+`Error invoking remote method 'x': Error: <message>`. `UiActionService` catches it, strips the prefix (`toUserMessage`), and shows an error dialog.
 
-## Main → renderer events (not used yet)
-If needed (e.g. menu actions, file-watch): `webContents.send('evt:name', data)` in main, plus an
-`on(channel, cb)` wrapper in the preload that returns an unsubscribe function. Add the event names to the contract.
+## Adding another main → renderer event
+Add the name to `IpcEvent`, send it with `webContents.send(name satisfies IpcEvent)`, and expose a
+`onX(cb)` method in the preload using the existing `on()` helper.

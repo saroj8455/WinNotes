@@ -18,6 +18,12 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS idx_notes_updated ON notes(updated_at DESC);
   `,
+  // v2 — content becomes rich text (HTML). Keep a plain-text copy for search + previews.
+  //      v1 content was plain text, so it is copied as-is.
+  `
+  ALTER TABLE notes ADD COLUMN content_text TEXT NOT NULL DEFAULT '';
+  UPDATE notes SET content_text = content;
+  `,
 ];
 
 export function runMigrations(db: DatabaseSync): void {

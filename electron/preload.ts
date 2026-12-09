@@ -4,14 +4,23 @@
  * - Imports from ../shared are TYPE-ONLY (erased at compile time).
  */
 import { contextBridge, ipcRenderer } from 'electron';
-import type { IpcChannel, WinNotesApi } from '../shared/contracts';
+import type { IpcChannel, IpcEvent, WinNotesApi } from '../shared/contracts';
 
 const invoke = <T>(channel: IpcChannel, ...args: unknown[]): Promise<T> =>
   ipcRenderer.invoke(channel, ...args) as Promise<T>;
 
+/** Subscribe to a main -> renderer event; returns an unsubscribe function. */
+const on = (event: IpcEvent, callback: () => void): (() => void) => {
+  const listener = () => callback();
+  ipcRenderer.on(event, listener);
+  return () => ipcRenderer.removeListener(event, listener);
+};
+
 const api: WinNotesApi = {
   app: {
     info: () => invoke('app:info'),
+    confirmClose: () => invoke('app:confirm-close'),
+    onCloseRequested: (callback) => on('app:close-requested', callback),
   },
   notes: {
     list: (search) => invoke('notes:list', search),

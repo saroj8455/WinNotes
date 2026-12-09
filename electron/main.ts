@@ -1,5 +1,7 @@
 import { app, BrowserWindow, shell } from 'electron';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
+import type { IpcEvent } from '../shared/contracts';
 import { closeDatabase, openDatabase } from './db/database';
 import { registerIpcHandlers } from './ipc';
 
@@ -8,15 +10,29 @@ const DEV_URL = 'http://localhost:4200';
 
 let mainWindow: BrowserWindow | null = null;
 
+/**
+ * Close confirmation (see docs/architecture.md → "Close confirmation"):
+ * 'close' is cancelled and the renderer is asked to show a Material dialog.
+ * When the user clicks "Yes", the renderer calls app:confirm-close, which sets
+ * this flag and closes the window for real.
+ */
+let allowClose = false;
+
 function createWindow(): void {
+  allowClose = false;
+  // dist-electron/electron -> project root (dev) or app.asar root (packaged)
+  const iconPath = path.join(__dirname, '..', '..', 'build', 'icon.png');
+
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    minWidth: 800,
-    minHeight: 500,
+    width: 1280,
+    height: 820,
+    minWidth: 900,
+    minHeight: 560,
     title: 'WinNotes',
     show: false,
     autoHideMenuBar: true,
+    backgroundColor: '#F0EEE6', // paper "desk" colour: avoids a white flash on start
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       // Compiled location: dist-electron/electron/preload.js
       preload: path.join(__dirname, 'preload.js'),
@@ -26,25 +42,36 @@ function createWindow(): void {
     },
   });
 
-  mainWindow.once('ready-to-show', () => mainWindow?.show());
+  const win = mainWindow;
+  win.once('ready-to-show', () => win.show());
 
   // Open external links in the default browser, never inside the app.
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+  win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http')) void shell.openExternal(url);
     return { action: 'deny' };
   });
 
+  win.on('close', (event) => {
+    const wc = win.webContents;
+    // Never trap the user: close directly if the page can't show the dialog.
+    if (allowClose || wc.isCrashed() || wc.isLoading()) return;
+    event.preventDefault();
+    wc.send('app:close-requested' satisfies IpcEvent);
+  });
+  // Renderer frozen, or Windows is logging off / shutting down: don't block.
+  win.on('unresponsive', () => (allowClose = true));
+  win.on('query-session-end', () => (allowClose = true));
+  win.on('session-end', () => (allowClose = true));
+
   if (isDev) {
-    void mainWindow.loadURL(DEV_URL);
-    mainWindow.webContents.openDevTools({ mode: 'detach' });
+    void win.loadURL(DEV_URL);
+    win.webContents.openDevTools({ mode: 'detach' });
   } else {
     // dist-electron/electron/main.js -> ../../dist/win-notes/browser/index.html
-    void mainWindow.loadFile(
-      path.join(__dirname, '..', '..', 'dist', 'win-notes', 'browser', 'index.html'),
-    );
+    void win.loadFile(path.join(__dirname, '..', '..', 'dist', 'win-notes', 'browser', 'index.html'));
   }
 
-  mainWindow.on('closed', () => (mainWindow = null));
+  win.on('closed', () => (mainWindow = null));
 }
 
 // Only one running instance (important: SQLite file is shared).
@@ -60,7 +87,12 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     openDatabase();
-    registerIpcHandlers();
+    registerIpcHandlers({
+      confirmClose: () => {
+        allowClose = true;
+        mainWindow?.close();
+      },
+    });
     createWindow();
 
     app.on('activate', () => {

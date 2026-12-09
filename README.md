@@ -1,6 +1,9 @@
 # WinNotes
 
-Windows desktop starter: **Angular 17 + Angular Material + Bootstrap (grid/utilities) + Electron + local SQLite**.
+Paper-style notes for Windows: **Angular 17 + Angular Material + Bootstrap (grid/utilities) + TinyMCE + Electron + local SQLite**.
+
+Lined-paper notes with paperclips and handwritten headings, a rich-text editor with highlighted code blocks,
+light and dark themes, WCAG 2.1 AA colours, Material dialogs for every result, and everything stored offline on your PC.
 
 ## Quick start
 ```bash
@@ -17,8 +20,12 @@ npm start            # Angular dev server + Electron window with live reload
 | `npm run dist:win` | Windows installer (NSIS) + portable `.exe` in `release/` |
 | `npm run typecheck` | Type-check renderer and main process |
 | `npm test` | Unit tests (Karma/Jasmine) |
+| `npm run e2e` | Build + Electron end-to-end smoke test (isolated profile) |
 
 Data is stored in `%APPDATA%\WinNotes\data\winnotes.db`.
+
+## License
+GPL-2.0-or-later. The bundled TinyMCE editor is used under its GPL option (see docs/decisions.md, ADR-008).
 
 ## Docs
 - [AGENT.md](AGENT.md): rules for AI agents

@@ -7,48 +7,59 @@ Claude-specific extras: [CLAUDE.md](CLAUDE.md). Living project state: [memory.md
 | Layer | Tech | Version |
 |---|---|---|
 | UI framework | Angular (standalone, signals) | 17.3 |
-| Components | Angular Material + CDK (M2 theme API) | 17.3 |
+| Components | Angular Material + CDK (M2 theme API, custom terracotta palette) | 17.3 |
 | Layout/utility CSS | Bootstrap — `bootstrap-grid` + `bootstrap-utilities` CSS only | 5.3 |
+| Rich text | TinyMCE, self-hosted, GPL (`license_key: 'gpl'`) + `@tinymce/tinymce-angular` | 8 / 9 |
+| Code highlighting | Prism (global script, Tomorrow theme) | 1.30 |
+| Fonts | `@fontsource` Inter, Caveat, Patrick Hand, JetBrains Mono; `material-icons` | 5 |
 | Desktop shell | Electron | 45 |
 | Database | SQLite via built-in `node:sqlite` (`DatabaseSync`) | Node 24 inside Electron |
 | Packaging | electron-builder → NSIS + portable (x64) | 26 |
 | Language | TypeScript (strict) | 5.4 |
 
 ## 2. Workflow for every task
-1. Read `memory.md` → know current state and open items.
-2. Find the right place using the layout table in `CLAUDE.md` / `docs/architecture.md`.
-3. Make the smallest change that solves the task; follow existing patterns.
-4. Verify: `npm run typecheck` then `npm run build`. For UI/DB changes also `npm run electron:prod` if possible.
-5. Document: update `memory.md`, relevant `docs/*.md`, `docs/changelog.md`; ADR in `docs/decisions.md` for decisions.
+1. Read `memory.md` to learn the current state and open items.
+2. Find the right place using the layout in `CLAUDE.md` / `docs/architecture.md`.
+3. Make the smallest change that solves the task, following existing patterns.
+4. Verify: `npm run typecheck`, `npx ng test --watch=false --browsers=ChromeHeadless`, `npm run e2e`.
+5. Document: update `memory.md`, the relevant `docs/*.md`, and `docs/changelog.md`; add an ADR in `docs/decisions.md` for decisions.
 
 ## 3. Architecture contract
 ```
-Angular component ──> Store/Service ──> ElectronApiService ──> window.api (preload)
-                                                                   │ ipcRenderer.invoke
-                                                                   ▼
-                                     electron/ipc/index.ts (ipcMain.handle)
-                                                                   │
-                                     electron/db/*.repository.ts ──> node:sqlite ──> winnotes.db
+Component ─> UiActionService.run ─> Store ─> ElectronApiService ─> window.api (preload)
+   │              │ LoadingService (overlay + inert)                     │ ipcRenderer.invoke
+   │              └ DialogService (OK / confirm)                         ▼
+   │                                              electron/ipc/index.ts (validate) ─> *.repository.ts ─> node:sqlite
+   └─ close: main 'close' ─preventDefault─> 'app:close-requested' ─> ConfirmDialog ─> 'app:confirm-close'
 ```
-- Security: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. Do not relax these.
-- Only the preload exposes APIs; it exposes **typed functions**, never raw `ipcRenderer`.
-- All SQL uses **prepared statements with `?` params**. Never string-concatenate user input into SQL.
-- Validate inputs in IPC handlers (renderer is untrusted).
+- Security: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, strict CSP. Do not relax these.
+- The preload exposes **typed functions** only, never raw `ipcRenderer`.
+- All SQL uses **prepared statements with `?` params**. Validate inputs in IPC handlers.
+- The close handshake must never trap the user: it bypasses the dialog for crashed, loading, or unresponsive renderers and for OS session end.
 
-## 4. Coding conventions
-- Files: `kebab-case.type.ts` (`notes-page.component.ts`, `notes.store.ts`, `notes.repository.ts`).
-- Angular: standalone components, `inject()` not constructor DI, signals for state, `@if/@for` control flow,
-  reactive forms, lazy routes via `loadComponent`. Import Material modules per component.
-- Styles: Bootstrap utility classes for spacing/flex/grid (`d-flex gap-2 p-3 col-lg-6`); Material for every
-  interactive component; component styles minimal (budget 4 kB warn).
+## 4. UX rules (product requirements)
+- Every success and every error → **Material dialog with OK** (`UiActionService` / `DialogService`).
+- Delete, discard edits, and close the app → **Material confirmation**. Destructive ones focus Cancel first.
+- Any DB operation the user triggers → **central circular loader overlay**; the page is `inert`.
+- Look: paper sheets, ruled lines, paperclips, handwritten (Caveat) display text. Body text stays readable (Inter 16px).
+- Accessibility: **WCAG 2.1 AA**. Text contrast ≥ 4.5:1 (see table in docs/branding.md), visible focus, ARIA labels,
+  reduced motion.
+
+## 5. Coding conventions
+- Files: `kebab-case.type.ts`. Angular: standalone, `inject()`, signals, `@if/@for`, reactive forms, lazy routes.
+- Styles: tokens (`var(--wn-*)`), Bootstrap utilities for spacing/flex/grid, Material for interactive components.
+  Shared looks go in `src/styles/_paper.scss`. Component SCSS budget: warn 6 kB.
 - Path aliases: `@shared/*` → `shared/*`, `@core/*` → `src/app/core/*`.
-- Dates stored as ISO-8601 UTC text; booleans as `INTEGER 0/1`; map snake_case columns → camelCase models in the repository.
+- DB: ISO-8601 UTC text dates, `INTEGER 0/1` booleans, snake_case columns mapped to camelCase models.
+  `content` is HTML, `content_text` is plain text.
 
-## 5. Do / Don't
-- ✅ Add migrations by appending. ✅ Keep `shared/contracts.ts` types-only. ✅ Update the browser mock when adding API.
-- ❌ No full Bootstrap CSS/JS, no jQuery. ❌ No CDN assets. ❌ No native npm modules (no compiler on dev box).
+## 6. Do / Don't
+- ✅ Append migrations. ✅ Keep `shared/contracts.ts` types-only. ✅ Update the browser mock when adding API.
+- ✅ Add e2e steps for new user flows. ✅ Recheck contrast for new colours.
+- ❌ No full Bootstrap CSS/JS, no jQuery. ❌ No CDN assets (fonts, scripts, editor). ❌ No native npm modules.
+- ❌ No inline scripts or handlers (CSP). Don't re-enable `inlineCritical`.
 - ❌ Don't switch to path routing or change `baseHref` from `./`. ❌ Don't commit `release/`, `dist*/`, `*.db`.
-- ❌ Don't upgrade Angular/Electron majors unless asked.
+- ❌ Don't upgrade Angular/Electron/TinyMCE majors unless asked.
 
-## 6. Definition of done
-Typecheck + build pass · feature works in `npm start` · docs + memory.md + changelog updated.
+## 7. Definition of done
+Typecheck + unit tests + `npm run e2e` pass · feature works in `npm start` · docs + memory.md + changelog updated.

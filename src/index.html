@@ -9,10 +9,10 @@
   <!-- Offline-first CSP: no remote scripts/fonts. 'unsafe-inline' styles needed by Angular Material.
        ws://localhost:4200 + 'unsafe-eval' are only meaningful in dev (ng serve live reload). -->
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' ws://localhost:4200">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ws://localhost:4200">
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg">
 </head>
-<body class="mat-typography mat-app-background">
+<body class="mat-typography">
   <app-root></app-root>
 </body>
 </html>

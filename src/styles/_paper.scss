@@ -1,0 +1,100 @@
+/*
+ * Paper look: sheets, cards, paperclips, handwritten headings, dialogs, loader.
+ * Global (not component) so they stay consistent and under component style budgets.
+ */
+
+.wn-hand {
+  font-family: var(--wn-font-hand);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+// A sheet of paper.
+.wn-paper {
+  position: relative;
+  background: var(--wn-paper);
+  color: var(--wn-ink);
+  border: 1px solid var(--wn-paper-edge);
+  border-radius: 4px;
+  box-shadow: var(--wn-shadow);
+}
+
+// Ruled lines + red margin, used by the editor area and empty states.
+.wn-ruled {
+  background-color: var(--wn-paper);
+  background-image:
+    linear-gradient(to right, transparent 39px, var(--wn-margin) 39px, var(--wn-margin) 41px, transparent 41px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--wn-line) 27px, var(--wn-line) 28px);
+}
+
+// Paperclip placement helper (the SVG itself is <app-paperclip>).
+.wn-clip {
+  position: absolute;
+  top: -14px;
+  left: 22px;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+
+// ── Dialogs ───────────────────────────────────────────────
+.wn-dialog-panel {
+  .wn-clip {
+    left: auto;
+    right: 36px;
+  }
+  .mat-mdc-dialog-surface {
+    overflow: visible; // let the paperclip poke out
+    border: 1px solid var(--wn-paper-edge);
+    border-radius: 6px !important;
+  }
+  .mat-mdc-dialog-title {
+    font-family: var(--wn-font-hand);
+    font-weight: 700;
+    font-size: 30px;
+    line-height: 36px;
+    padding-top: 22px;
+    &::before {
+      display: none;
+    }
+  }
+  .mat-mdc-dialog-content {
+    font-size: 16px;
+    line-height: 26px;
+    color: var(--wn-ink);
+  }
+}
+
+// ── Global loading overlay ────────────────────────────────
+.wn-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5000; // above CDK overlays (dialogs/menus) and TinyMCE popups
+  display: grid;
+  place-items: center;
+  background: rgba(31, 30, 29, 0.35);
+  backdrop-filter: blur(2px);
+  cursor: progress;
+}
+.wn-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 200px;
+  padding: 28px 32px 20px;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  justify-content: center;
+  background: var(--wn-paper);
+  color: var(--wn-ink);
+  box-shadow: var(--wn-shadow-lift);
+  p {
+    margin: 0;
+    font-family: var(--wn-font-hand);
+    font-weight: 700;
+    font-size: 24px;
+    text-align: center;
+    max-width: 160px;
+  }
+}

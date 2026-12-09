@@ -1,66 +1,112 @@
-<div class="d-flex h-100">
-  <!-- List pane -->
-  <section class="list-pane d-flex flex-column flex-shrink-0">
-    <div class="d-flex align-items-center gap-2 p-2">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-grow-1">
-        <mat-icon matPrefix>search</mat-icon>
-        <input matInput placeholder="Search notes" #q (input)="onSearch(q.value)" />
+<div class="notes-layout d-flex h-100">
+  <!-- ── List pane: paper cards ─────────────────────────── -->
+  <aside class="list-pane d-flex flex-column flex-shrink-0" aria-label="Notes list">
+    <div class="d-flex align-items-center gap-2 px-3 pt-3 pb-2">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-grow-1 search-field">
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <mat-label>Search notes</mat-label>
+        <input matInput type="search" #q (input)="onSearch(q.value)" />
       </mat-form-field>
-      <button mat-mini-fab color="primary" (click)="newNote()" matTooltip="New note">
+      <button mat-fab color="primary" class="new-btn" (click)="newNote()" matTooltip="New note" aria-label="New note">
         <mat-icon>add</mat-icon>
       </button>
     </div>
-    @if (store.loading()) {
-      <mat-progress-bar mode="indeterminate" />
-    }
-    <mat-selection-list [multiple]="false" class="flex-grow-1 overflow-auto">
+    <mat-progress-bar mode="indeterminate" [style.visibility]="store.listLoading() ? 'visible' : 'hidden'" />
+
+    <ul class="cards list-unstyled m-0 flex-grow-1 overflow-auto">
       @for (note of store.notes(); track note.id) {
-        <mat-list-option [selected]="note.id === store.selectedId()" (click)="store.select(note.id)">
-          <span matListItemTitle class="d-flex align-items-center gap-1">
-            @if (note.pinned) { <mat-icon inline>push_pin</mat-icon> }
-            {{ note.title }}
-          </span>
-          <span matListItemLine class="small opacity-75">{{ note.updatedAt | date: 'medium' }}</span>
-        </mat-list-option>
+        <li>
+          <button
+            type="button"
+            class="note-card wn-paper"
+            [class.selected]="note.id === store.selected()?.id"
+            [attr.aria-current]="note.id === store.selected()?.id ? 'true' : null"
+            (click)="open(note)"
+          >
+            <app-paperclip [size]="40" [accent]="note.pinned" />
+            @if (note.pinned) {
+              <mat-icon class="pin-mark" aria-label="Pinned">push_pin</mat-icon>
+            }
+            <span class="card-title wn-hand">{{ note.title }}</span>
+            <span class="card-excerpt">{{ note.excerpt || 'Empty note' }}</span>
+            <span class="card-date">{{ note.updatedAt | date: 'MMM d, y · h:mm a' }}</span>
+          </button>
+        </li>
       } @empty {
-        <p class="text-center opacity-75 p-4 m-0">No notes yet. Click + to create one.</p>
+        <li class="empty-list text-center px-4 py-5">
+          <p class="wn-hand fs-3 mb-1">{{ store.search() ? 'Nothing found' : 'No notes yet' }}</p>
+          <p class="text-muted-ink mb-0">
+            {{ store.search() ? 'Try another word.' : 'Press the + button to start a new note.' }}
+          </p>
+        </li>
       }
-    </mat-selection-list>
-  </section>
+    </ul>
+  </aside>
 
-  <!-- Editor pane -->
-  <section class="flex-grow-1 d-flex flex-column p-3 overflow-auto">
+  <!-- ── Editor pane: one sheet of paper on the desk ───── -->
+  <section class="desk flex-grow-1 d-flex min-h-0" aria-label="Note editor">
     @if (store.selected(); as note) {
-      <form [formGroup]="form" (ngSubmit)="save()" class="d-flex flex-column flex-grow-1 gap-2">
-        <mat-form-field appearance="outline">
-          <mat-label>Title</mat-label>
-          <input matInput formControlName="title" />
-          @if (form.controls.title.hasError('required')) {
-            <mat-error>Title is required</mat-error>
+      <form class="sheet wn-paper d-flex flex-column flex-grow-1 min-h-0" [formGroup]="form" (ngSubmit)="save()">
+        <app-paperclip [size]="64" [accent]="form.controls.pinned.value" />
+
+        <header class="sheet-head d-flex align-items-start gap-2">
+          <label for="note-title" class="visually-hidden">Note title</label>
+          <input
+            id="note-title"
+            class="title-input wn-hand flex-grow-1"
+            formControlName="title"
+            placeholder="Note title"
+            maxlength="200"
+            autocomplete="off"
+            [attr.aria-invalid]="form.controls.title.invalid"
+            aria-describedby="title-error"
+          />
+          <button
+            mat-icon-button
+            type="button"
+            (click)="togglePinned()"
+            [attr.aria-pressed]="form.controls.pinned.value"
+            [matTooltip]="form.controls.pinned.value ? 'Unpin note' : 'Pin note to top'"
+            [attr.aria-label]="form.controls.pinned.value ? 'Unpin note' : 'Pin note'"
+            [class.pinned]="form.controls.pinned.value"
+          >
+            <mat-icon>push_pin</mat-icon>
+          </button>
+        </header>
+        <p id="title-error" class="field-error" role="alert">
+          @if (form.controls.title.touched && form.controls.title.hasError('required')) {
+            Please give the note a title.
           }
-        </mat-form-field>
+        </p>
 
-        <mat-form-field appearance="outline" class="flex-grow-1">
-          <mat-label>Content</mat-label>
-          <textarea matInput formControlName="content" rows="16" class="content-area"></textarea>
-        </mat-form-field>
+        <div class="sheet-body wn-editor flex-grow-1 min-h-0">
+          @for (key of [editorKey()]; track key) {
+            <editor formControlName="content" [init]="editorInit()" (onInit)="onEditorReady($event)" />
+          }
+        </div>
 
-        <div class="d-flex align-items-center gap-2">
-          <mat-slide-toggle formControlName="pinned">Pinned</mat-slide-toggle>
+        <footer class="sheet-foot d-flex flex-wrap align-items-center gap-2">
+          <span class="meta text-muted-ink">
+            Created {{ note.createdAt | date: 'MMM d, y, h:mm a' }} · Edited {{ note.updatedAt | date: 'MMM d, y, h:mm a' }}
+          </span>
+          @if (form.dirty) {
+            <span class="unsaved" role="status"><mat-icon inline aria-hidden="true">edit</mat-icon> Unsaved changes</span>
+          }
           <span class="flex-grow-1"></span>
-          <span class="small opacity-75 me-2">Created {{ note.createdAt | date: 'medium' }}</span>
           <button mat-stroked-button color="warn" type="button" (click)="remove()">
             <mat-icon>delete</mat-icon> Delete
           </button>
-          <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || form.pristine">
+          <button mat-flat-button color="primary" type="submit" [disabled]="!form.dirty" matTooltip="Save (Ctrl+S)">
             <mat-icon>save</mat-icon> Save
           </button>
-        </div>
+        </footer>
       </form>
     } @else {
-      <div class="m-auto text-center opacity-75">
-        <mat-icon class="mb-2">sticky_note_2</mat-icon>
-        <p>Select a note or create a new one.</p>
+      <div class="empty-sheet wn-paper wn-ruled m-auto text-center">
+        <app-paperclip [size]="64" />
+        <p class="wn-hand empty-title">Pick a note, or start a new one</p>
+        <p class="text-muted-ink">Your notes are saved on this computer only.</p>
+        <button mat-flat-button color="primary" (click)="newNote()"><mat-icon>add</mat-icon> New note</button>
       </div>
     }
   </section>

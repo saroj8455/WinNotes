@@ -46,3 +46,41 @@ which includes `node:sqlite` (`DatabaseSync`), and we verified it works inside E
 **Date:** 2026-12-09 · **Status:** Accepted
 **Decision:** `ElectronApiService` falls back to a localStorage implementation when not running in Electron.
 **Consequences:** UI can be built and tested in a normal browser. The mock must be kept in sync with the contract (TypeScript enforces the shape).
+
+## ADR-007: Turn off Angular critical-CSS inlining (CSP)
+**Date:** 2026-12-09 · **Status:** Accepted
+**Context:** In production builds, Angular inlines critical CSS and loads `styles.css` with
+`<link media="print" onload="this.media='all'">`. Our CSP (`script-src 'self'`) blocks inline event handlers,
+so the global stylesheet **never applied** in packaged builds. This affected v0.1.0: icons showed as text and dialogs weren't laid out.
+Dev mode didn't show the problem.
+**Decision:** `optimization.styles.inlineCritical = false` in the production configuration. Keep the strict CSP.
+**Consequences:** Plain `<link rel="stylesheet">`. The e2e test fails if global styles don't load or if a CSP
+violation is logged.
+
+## ADR-008: TinyMCE 8 self-hosted under GPL for rich text
+**Date:** 2026-12-09 · **Status:** Accepted
+**Context:** Need a free, open-source, self-hosted WYSIWYG editor with code blocks. Options considered:
+TinyMCE (GPLv2+ when self-hosted, mature, `codesample` + Prism built in, official Angular wrapper),
+CKEditor 5 (GPL too), Quill 2 (BSD, but weaker tables/code UX), Tiptap (MIT, headless, much more UI to build).
+**Decision:** TinyMCE 8 + `@tinymce/tinymce-angular` 9, served from local files, `license_key: 'gpl'`.
+**Consequences:**
++ Works offline, no API key, rich toolbar, code samples highlighted by Prism.
+− **GPL obligations:** distributing WinNotes with TinyMCE under the GPL means distributing WinNotes under a
+  GPL-compatible license with source available. `package.json` declares `GPL-2.0-or-later`, and the repo is public.
+  For closed-source distribution, buy a TinyMCE commercial license or switch editors (Quill/Tiptap).
+− About 11 MB of editor files in the app bundle.
+
+## ADR-009: Modal dialogs for every success/error + blocking loader
+**Date:** 2026-12-09 · **Status:** Accepted
+**Context:** Product requirement: Material dialogs with OK for success and errors, confirmation before delete and
+before closing, and a central loader that blocks interaction during operations.
+**Decision:** `UiActionService` (loader → success/error dialog), `DialogService` (alert/confirm),
+`LoadingService` + `inert` on the app root, and a close handshake between main and renderer (see architecture.md).
+**Consequences:** Consistent, accessible feedback. Success dialogs add a click to every save. If that gets tedious,
+`success` can be omitted per action, and save could move to a snackbar.
+
+## ADR-010: Fonts and brand assets bundled locally
+**Date:** 2026-12-09 · **Status:** Accepted
+**Decision:** Inter, Caveat, Patrick Hand, and JetBrains Mono come from `@fontsource/*` (OFL); Material Icons and
+Prism come from npm. Fonts are copied to `assets/fonts` for the TinyMCE iframe. Logo is an original SVG.
+**Consequences:** Fully offline, and the CSP stays `'self'`.

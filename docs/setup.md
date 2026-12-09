@@ -28,6 +28,7 @@ npm install
 | `build` | `ng build && electron:compile` |
 | `dist:win` | `build && electron-builder --win` |
 | `typecheck` | `tsc --noEmit` for app and electron configs |
+| `e2e` / `e2e:only` | Build and run the Electron end-to-end smoke test / run it without building ([testing.md](testing.md)) |
 
 ## Where things are on disk
 | What | Path |
@@ -47,3 +48,7 @@ npm install
 | `ExperimentalWarning: SQLite is an experimental feature` | Expected; harmless. |
 | App doesn't open a second window | Single-instance lock: the existing window is focused instead. |
 | Reset all data | Close app, delete `%APPDATA%\WinNotes\data\`. |
+| Packaged app has no styles / icons show as words | A CSP violation is blocking CSS. Keep `inlineCritical: false` (ADR-007); run `npm run e2e`. |
+| Editor area is blank | `tinymce/` assets are missing from the build output. Check `angular.json` assets and `TINYMCE_SCRIPT_SRC`. |
+| Note shows "Unsaved changes" right after opening | Regression of the TinyMCE normalisation fix (`onEditorReady`). See docs/editor.md. |
+| Can't close the window | The renderer must answer `app:close-requested`. If it is frozen, `unresponsive` lets the close through. |

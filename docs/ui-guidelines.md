@@ -50,3 +50,18 @@ Error titles use the form "Couldn't …". Button labels are verbs ("Delete", "Di
 - Icon-only buttons always have `aria-label` and a `matTooltip`.
 - Keep component SCSS small (budget: warn 6 kB, error 10 kB). Shared looks go in `src/styles/_paper.scss`.
 - Icons: Material Icons ligatures (`<mat-icon>delete</mat-icon>`), bundled offline.
+
+## Categories
+- Sidebar (shell): All notes · Uncategorized · each category with count and a ⋮ menu (Rename, Delete).
+  "Find category" filters the list; if nothing matches exactly, it offers **Create "…"** (Enter also creates).
+- Editor sheet: the tag-shaped **category picker** (mat-autocomplete). Type to search; "No category" clears it;
+  **Create "…"** adds a category and assigns it. The change is saved with the note (Save / Ctrl+S).
+- Colours come from `src/styles/_categories.scss` (`.cat-<color>` sets `--cat-bg` / `--cat-fg`). Use `.wn-cat-chip`
+  and `.wn-cat-dot`. Never hard-code a category colour.
+
+## Large lists (100+ notes)
+- The notes list is a `cdk-virtual-scroll-viewport`. **Row heights are fixed** (`CARD_ROW_PX` 156, `COMPACT_ROW_PX` 44):
+  change the constant and the SCSS together, or scrolling will jump.
+- Views: Automatic (compact above 100 notes) / Paper cards / Compact. Compact rows show a multi-line
+  `matTooltip` with `matTooltipClass="wn-note-tooltip"` (keeps line breaks).
+- Don't use `:nth-child` styling inside the viewport (DOM nodes are recycled); use the index from `*cdkVirtualFor`.

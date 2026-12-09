@@ -1,27 +1,93 @@
 <div class="notes-layout d-flex h-100">
-  <!-- ── List pane: paper cards ─────────────────────────── -->
+  <!-- ── List pane ──────────────────────────────────────── -->
   <aside class="list-pane d-flex flex-column flex-shrink-0" aria-label="Notes list">
-    <div class="d-flex align-items-center gap-2 px-3 pt-3 pb-2">
+    <div class="d-flex align-items-center gap-2 px-3 pt-3 pb-1">
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-grow-1 search-field">
         <mat-icon matPrefix aria-hidden="true">search</mat-icon>
         <mat-label>Search notes</mat-label>
-        <input matInput type="search" #q (input)="onSearch(q.value)" />
+        <input matInput type="search" #q [value]="store.search()" (input)="onSearch(q.value)" />
       </mat-form-field>
       <button mat-fab color="primary" class="new-btn" (click)="newNote()" matTooltip="New note" aria-label="New note">
         <mat-icon>add</mat-icon>
       </button>
     </div>
+
+    <div class="list-head d-flex align-items-center gap-2 px-3 py-1">
+      <span class="list-count flex-grow-1" role="status" aria-live="polite">
+        <strong>{{ filterLabel() }}</strong> · {{ store.notes().length }}
+        {{ store.notes().length === 1 ? 'note' : 'notes' }}{{ store.search() ? ' found' : '' }}
+      </span>
+      <mat-button-toggle-group
+        class="view-toggle"
+        hideSingleSelectionIndicator
+        [value]="store.viewPref()"
+        (change)="setView($event.value)"
+        aria-label="List view"
+      >
+        <mat-button-toggle value="auto" matTooltip="Automatic: compact when you have more than 100 notes"
+                           aria-label="Automatic view">
+          <mat-icon>auto_awesome_motion</mat-icon>
+        </mat-button-toggle>
+        <mat-button-toggle value="cards" matTooltip="Paper cards" aria-label="Paper cards view">
+          <mat-icon>view_agenda</mat-icon>
+        </mat-button-toggle>
+        <mat-button-toggle value="compact" matTooltip="Compact list (hover a row for a preview)"
+                           aria-label="Compact list view">
+          <mat-icon>view_headline</mat-icon>
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
     <mat-progress-bar mode="indeterminate" [style.visibility]="store.listLoading() ? 'visible' : 'hidden'" />
 
-    <ul class="cards list-unstyled m-0 flex-grow-1 overflow-auto">
-      @for (note of store.notes(); track note.id) {
-        <li>
+    @if (store.notes().length === 0) {
+      <div class="empty-list text-center px-4 py-5">
+        <p class="wn-hand fs-3 mb-1">{{ store.search() ? 'Nothing found' : 'No notes here yet' }}</p>
+        <p class="text-muted-ink mb-0">
+          {{ store.search() ? 'Try another word, or a category name.' : 'Press the + button to start a new note.' }}
+        </p>
+      </div>
+    } @else if (store.compact()) {
+      <!-- Compact: one line per note, details in a Material tooltip -->
+      <cdk-virtual-scroll-viewport class="note-viewport compact flex-grow-1" [itemSize]="compactRowPx"
+                                   minBufferPx="400" maxBufferPx="800" role="list" data-view="compact">
+        <div *cdkVirtualFor="let note of store.notes(); trackBy: trackNote" class="row-compact" role="listitem">
+          <button
+            type="button"
+            class="note-row"
+            [class.selected]="note.id === store.selected()?.id"
+            [attr.aria-current]="note.id === store.selected()?.id ? 'true' : null"
+            (click)="open(note.id)"
+            [matTooltip]="tooltipFor(note)"
+            matTooltipClass="wn-note-tooltip"
+            matTooltipPosition="right"
+            [matTooltipShowDelay]="350"
+          >
+            @if (categories.get(note.categoryId); as c) {
+              <span class="wn-cat-dot cat-{{ c.color }}" aria-hidden="true"></span>
+            } @else {
+              <span class="wn-cat-dot none" aria-hidden="true"></span>
+            }
+            <span class="row-title">{{ note.title }}</span>
+            @if (note.pinned) {
+              <mat-icon class="row-pin" aria-label="Pinned">push_pin</mat-icon>
+            }
+            <span class="row-date">{{ note.updatedAt | date: 'MMM d' }}</span>
+          </button>
+        </div>
+      </cdk-virtual-scroll-viewport>
+    } @else {
+      <!-- Cards: paper notes with a paperclip -->
+      <cdk-virtual-scroll-viewport class="note-viewport flex-grow-1" [itemSize]="cardRowPx"
+                                   minBufferPx="600" maxBufferPx="1200" role="list" data-view="cards">
+        <div *cdkVirtualFor="let note of store.notes(); trackBy: trackNote; let i = index" class="row-card"
+             role="listitem">
           <button
             type="button"
             class="note-card wn-paper"
+            [class.tilt-b]="i % 2 === 1"
             [class.selected]="note.id === store.selected()?.id"
             [attr.aria-current]="note.id === store.selected()?.id ? 'true' : null"
-            (click)="open(note)"
+            (click)="open(note.id)"
           >
             <app-paperclip [size]="40" [accent]="note.pinned" />
             @if (note.pinned) {
@@ -29,18 +95,16 @@
             }
             <span class="card-title wn-hand">{{ note.title }}</span>
             <span class="card-excerpt">{{ note.excerpt || 'Empty note' }}</span>
-            <span class="card-date">{{ note.updatedAt | date: 'MMM d, y · h:mm a' }}</span>
+            <span class="card-meta d-flex align-items-center gap-2">
+              @if (categories.get(note.categoryId); as c) {
+                <span class="wn-cat-chip cat-{{ c.color }}">{{ c.name }}</span>
+              }
+              <span class="card-date">{{ note.updatedAt | date: 'MMM d, y · h:mm a' }}</span>
+            </span>
           </button>
-        </li>
-      } @empty {
-        <li class="empty-list text-center px-4 py-5">
-          <p class="wn-hand fs-3 mb-1">{{ store.search() ? 'Nothing found' : 'No notes yet' }}</p>
-          <p class="text-muted-ink mb-0">
-            {{ store.search() ? 'Try another word.' : 'Press the + button to start a new note.' }}
-          </p>
-        </li>
-      }
-    </ul>
+        </div>
+      </cdk-virtual-scroll-viewport>
+    }
   </aside>
 
   <!-- ── Editor pane: one sheet of paper on the desk ───── -->
@@ -73,11 +137,53 @@
             <mat-icon>push_pin</mat-icon>
           </button>
         </header>
-        <p id="title-error" class="field-error" role="alert">
-          @if (form.controls.title.touched && form.controls.title.hasError('required')) {
-            Please give the note a title.
-          }
-        </p>
+        <div class="sheet-sub d-flex align-items-center flex-wrap gap-2">
+          <p id="title-error" class="field-error m-0 flex-grow-1" role="alert">
+            @if (form.controls.title.touched && form.controls.title.hasError('required')) {
+              Please give the note a title.
+            }
+          </p>
+          <!-- Category picker: type to search, pick, or create a new one -->
+          <label class="cat-picker d-flex align-items-center gap-1"
+                 [class]="'cat-' + (categories.get(form.controls.categoryId.value)?.color ?? 'none')">
+            <mat-icon aria-hidden="true">sell</mat-icon>
+            <span class="visually-hidden">Category</span>
+            <input
+              #catInput
+              class="cat-picker-input"
+              type="text"
+              placeholder="No category"
+              autocomplete="off"
+              [value]="catText()"
+              (input)="catText.set(catInput.value)"
+              (focus)="catInput.select()"
+              [matAutocomplete]="catAuto"
+            />
+            <mat-icon class="cat-caret" aria-hidden="true">expand_more</mat-icon>
+          </label>
+          <mat-autocomplete
+            #catAuto="matAutocomplete"
+            class="wn-cat-panel"
+            [displayWith]="categoryLabel"
+            (optionSelected)="onCategoryPicked($event)"
+            (closed)="onCategoryPanelClosed()"
+          >
+            <mat-option [value]="null">
+              <span class="wn-cat-dot none me-2" aria-hidden="true"></span>No category
+            </mat-option>
+            @for (c of catOptions(); track c.id) {
+              <mat-option [value]="c.id">
+                <span class="wn-cat-dot cat-{{ c.color }} me-2" aria-hidden="true"></span>{{ c.name }}
+                <span class="text-muted-ink ms-1">({{ c.noteCount }})</span>
+              </mat-option>
+            }
+            @if (canCreateCat()) {
+              <mat-option [value]="{ create: catText().trim() }" class="create-option">
+                <mat-icon>add</mat-icon> Create "{{ catText().trim() }}"
+              </mat-option>
+            }
+          </mat-autocomplete>
+        </div>
 
         <div class="sheet-body wn-editor flex-grow-1 min-h-0">
           @for (key of [editorKey()]; track key) {
@@ -87,7 +193,7 @@
 
         <footer class="sheet-foot d-flex flex-wrap align-items-center gap-2">
           <span class="meta text-muted-ink">
-            Created {{ note.createdAt | date: 'MMM d, y, h:mm a' }} · Edited {{ note.updatedAt | date: 'MMM d, y, h:mm a' }}
+            Created {{ note.createdAt | date: 'MMM d, y' }} · Edited {{ note.updatedAt | date: 'MMM d, h:mm a' }}
           </span>
           @if (form.dirty) {
             <span class="unsaved" role="status"><mat-icon inline aria-hidden="true">edit</mat-icon> Unsaved changes</span>

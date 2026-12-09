@@ -31,13 +31,14 @@ electron/            Main process (Node). CommonJS, compiled by tsconfig.electro
   preload.ts         contextBridge -> window.api (sandboxed: may only import 'electron')
   ipc/index.ts       ipcMain.handle(...) for every channel + input validation
   db/database.ts     open/close SQLite, DB path
-  db/migrations.ts   forward-only migrations (PRAGMA user_version) — currently v2
+  db/migrations.ts   forward-only migrations (PRAGMA user_version) — currently v3
+  db/seed.ts         sample categories + notes, once per DB (app_meta seed.v1)
   db/*.repository.ts SQL lives ONLY here
   db/html-text.ts    HTML -> plain text (search + excerpts)
 shared/contracts.ts  TYPES ONLY: IpcChannel, IpcEvent, WinNotesApi, models
-src/styles/          _tokens (CSS vars, light/dark) · _theme (Material) · _paper · _tinymce
+src/styles/          _tokens (CSS vars, light/dark) · _theme (Material) · _paper · _tinymce · _categories
 src/assets/editor/   CSS inside the TinyMCE iframe (lined paper)
-src/app/core/        ElectronApiService (bridge + browser mock), NotesStore, ThemeService,
+src/app/core/        ElectronApiService (bridge + browser mock), NotesStore, CategoriesStore, CategoryActionsService, ThemeService,
                      LoadingService (blocking loader), UiActionService (loader + dialogs), utils/errors
 src/app/shared/      dialogs/ (Alert, Confirm, DialogService) · components/ (paperclip, logo, loading overlay)
 src/app/layout/      Shell (branded header + sidenav)
@@ -55,11 +56,13 @@ docs/                All project documentation
 5. **CSP is strict** (`script-src 'self'`). Keep `inlineCritical: false` in angular.json (ADR-007). Never add inline handlers.
 6. **Adding an IPC call = 4 edits** + browser mock. Main→renderer events go in `IpcEvent`; wrap callbacks in `NgZone.run`.
 7. **Schema changes = append a migration.** Never edit a released one.
-8. **Hash routing + `baseHref ./`** stay (file://). TinyMCE paths are relative (`tinymce/...`) for the same reason.
+8. **Hash routing + `baseHref ./index.html`** stay (file://; `./` broke window reloads, ADR-004). TinyMCE paths are relative (`tinymce/...`).
 9. **Bootstrap: grid + utilities only.** `list-unstyled` and similar "content" classes are NOT available.
 10. **TinyMCE is GPL** (ADR-008); `package.json` license is GPL-2.0-or-later. Flag licensing if asked to change editors or close the source.
 11. **Do not add native modules** (no C++ toolchain; ADR-002).
 12. Angular: standalone, `inject()`, signals, `@if/@for`. No NgModules.
+13. **Notes list is virtual-scrolled with fixed row heights** (`CARD_ROW_PX`/`COMPACT_ROW_PX` = SCSS). Change both together.
+14. **A `<form>` needs `[formGroup]`** (or ngForm); a bare form with `(ngSubmit)` does a native submit and reloads the page.
 
 ## Environment quirks
 - Node 26 on the dev box; Angular 17 officially wants 18/20 — works, may warn.

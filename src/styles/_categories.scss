@@ -1,0 +1,69 @@
+/*
+ * Category colours: chip background + text, light and dark.
+ * Every pair is ≥ 6:1 (WCAG AA needs 4.5:1); the text colour on plain paper is ≥ 7.3:1 (dots, labels).
+ * Keys match `CategoryColor` in shared/contracts.ts. Table in docs/branding.md.
+ */
+$wn-category-colors: (
+  //      light bg  light fg  dark bg   dark fg
+  clay:  (#f6e3da, #8a3f22, #4a3229, #f2c2ac),
+  sage:  (#e1ede4, #2e5a3c, #2c3d31, #b5dbc0),
+  sky:   (#dce9f5, #1f4e79, #263646, #b5d2ee),
+  plum:  (#ebe0f0, #5b3470, #3a2d42, #d9c1e6),
+  sand:  (#f3ead3, #6b4e12, #3f3626, #e9d7a8),
+  rose:  (#f6dee3, #8a2341, #45292f, #f0b9c5),
+  teal:  (#d9eeec, #1d5c57, #233d3b, #abddd8),
+  slate: (#e4e6ea, #3b4252, #33363c, #cdd2db),
+);
+
+@each $key, $c in $wn-category-colors {
+  .cat-#{$key} {
+    --cat-bg: #{nth($c, 1)};
+    --cat-fg: #{nth($c, 2)};
+  }
+  .dark-theme .cat-#{$key} {
+    --cat-bg: #{nth($c, 3)};
+    --cat-fg: #{nth($c, 4)};
+  }
+}
+
+// Small pill with the category name.
+.wn-cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  background: var(--cat-bg, var(--wn-accent-soft));
+  color: var(--cat-fg, var(--wn-ink));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Coloured dot (sidebar, compact rows, picker options).
+.wn-cat-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cat-fg, var(--wn-ink-muted));
+}
+.wn-cat-dot.none {
+  background: transparent;
+  border: 2px solid var(--wn-ink-muted);
+}
+
+// Multi-line tooltip for compact note rows.
+.wn-note-tooltip .mdc-tooltip__surface {
+  white-space: pre-line;
+  text-align: left;
+  max-width: 340px !important;
+  font-size: 14px;
+  line-height: 20px;
+  padding: 8px 12px;
+}

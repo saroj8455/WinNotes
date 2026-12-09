@@ -8,6 +8,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { runMigrations } from './migrations';
+import { runSeed } from './seed';
 
 let db: DatabaseSync | null = null;
 
@@ -25,6 +26,7 @@ export function openDatabase(): DatabaseSync {
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
   runMigrations(db);
+  runSeed(db); // sample notes, once per database (docs/database.md)
   return db;
 }
 

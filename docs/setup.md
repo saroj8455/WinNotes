@@ -43,7 +43,7 @@ npm install
 |---|---|
 | `Node.js version vXX detected... not supported` from Angular CLI | Warning only. Use Node 20 LTS (e.g. via nvm-windows) if something breaks. |
 | `npm install` fails on a native module (node-gyp) | Someone added a native dep. See ADR-002; remove it or install VS Build Tools. |
-| Blank window in prod | Check `baseHref` is `./` and hash routing is on; open DevTools with Ctrl+Shift+I (dev) or temporarily add `openDevTools()`. |
+| Blank window in prod | Check `baseHref` is `./index.html` and hash routing is on; open DevTools with Ctrl+Shift+I (dev) or temporarily add `openDevTools()`. |
 | `window.api is undefined` in Electron | Preload failed. It probably imports a runtime value from `shared/` (must be types only). Check the main-process console. |
 | `ExperimentalWarning: SQLite is an experimental feature` | Expected; harmless. |
 | App doesn't open a second window | Single-instance lock: the existing window is focused instead. |

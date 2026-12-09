@@ -21,6 +21,8 @@ const steps = require('./steps');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
 const consoleErrors = [];
+// Errors a step provokes on purpose (Electron logs rejected IPC calls to the console).
+const EXPECTED_ERRORS = [/A category named "docker" already exists/];
 let finished = false;
 
 // Closing the window makes the app quit (main.ts); hold it until the report is printed.
@@ -33,7 +35,8 @@ app.on('browser-window-created', (_e, win) => {
     const ev = args[0];
     const level = ev?.level ?? args[1];
     const message = String(ev?.message ?? args[2]);
-    if ((level === 'error' || level === 3) && !message.includes('ExperimentalWarning')) consoleErrors.push(message);
+    if ((level === 'error' || level === 3) && !message.includes('ExperimentalWarning') && !EXPECTED_ERRORS.some((re) => re.test(message)))
+      consoleErrors.push(message);
   });
 
   win.webContents.once('did-finish-load', async () => {

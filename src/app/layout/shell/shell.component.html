@@ -1,0 +1,114 @@
+<div class="d-flex flex-column h-100vh">
+  <header class="app-header d-flex align-items-center gap-2 px-2 flex-shrink-0">
+    <button mat-icon-button (click)="nav.toggle()" matTooltip="Toggle menu" aria-label="Toggle navigation menu">
+      <mat-icon>menu</mat-icon>
+    </button>
+    <app-logo [size]="36" />
+    <span class="brand wn-hand">WinNotes</span>
+    @if (!electron.isElectron) {
+      <span class="ms-2 small text-muted-ink">(browser preview: notes are not saved to the database)</span>
+    }
+    <span class="flex-grow-1"></span>
+    <button
+      mat-icon-button
+      (click)="theme.toggle()"
+      [matTooltip]="theme.dark() ? 'Switch to light theme' : 'Switch to dark theme'"
+      [attr.aria-label]="theme.dark() ? 'Switch to light theme' : 'Switch to dark theme'"
+    >
+      <mat-icon>{{ theme.dark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    </button>
+  </header>
+
+  <mat-sidenav-container class="flex-grow-1 min-h-0">
+    <mat-sidenav #nav mode="side" opened class="sidenav">
+      <div class="d-flex flex-column h-100">
+        <nav aria-label="Main" class="flex-shrink-0">
+          <mat-nav-list>
+            @for (item of navItems; track item.path) {
+              <a mat-list-item [routerLink]="item.path" routerLinkActive #rla="routerLinkActive"
+                 [activated]="rla.isActive" [attr.aria-current]="rla.isActive ? 'page' : null">
+                <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+                <span matListItemTitle>{{ item.label }}</span>
+              </a>
+            }
+          </mat-nav-list>
+        </nav>
+
+        <!-- Categories -->
+        <section class="cats d-flex flex-column flex-grow-1 min-h-0" aria-labelledby="cat-heading">
+          <div class="d-flex align-items-center px-3 pt-2">
+            <h2 id="cat-heading" class="cat-heading wn-hand flex-grow-1 m-0">Categories</h2>
+            <button mat-icon-button class="new-cat-btn" (click)="createCategory()" matTooltip="New category"
+                    aria-label="New category">
+              <mat-icon>create_new_folder</mat-icon>
+            </button>
+          </div>
+          <div class="px-3 pb-2">
+            <label class="cat-search d-flex align-items-center gap-1">
+              <mat-icon aria-hidden="true">search</mat-icon>
+              <span class="visually-hidden">Find category</span>
+              <input #cs type="search" class="flex-grow-1" placeholder="Find category" [value]="catSearch()"
+                     (input)="catSearch.set(cs.value)" (keydown.enter)="canCreateFromSearch() && createCategory()" />
+            </label>
+          </div>
+
+          <ul class="cat-list m-0 px-2 pb-3 flex-grow-1 overflow-auto">
+            @if (!catSearch()) {
+              <li>
+                <button type="button" class="cat-item" [class.active]="isActive('all')" (click)="show('all')"
+                        [attr.aria-current]="isActive('all') ? 'true' : null">
+                  <mat-icon class="cat-icon" aria-hidden="true">notes</mat-icon>
+                  <span class="cat-name">All notes</span>
+                  <span class="cat-count">{{ categories.overview().total }}</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="cat-item" [class.active]="isActive('none')" (click)="show('none')"
+                        [attr.aria-current]="isActive('none') ? 'true' : null">
+                  <span class="wn-cat-dot none" aria-hidden="true"></span>
+                  <span class="cat-name">Uncategorized</span>
+                  <span class="cat-count">{{ categories.overview().uncategorized }}</span>
+                </button>
+              </li>
+            }
+            @for (c of visibleCategories(); track c.id) {
+              <li class="d-flex align-items-center cat-{{ c.color }}">
+                <button type="button" class="cat-item flex-grow-1" [class.active]="isActive(c.id)" (click)="show(c.id)"
+                        [attr.aria-current]="isActive(c.id) ? 'true' : null">
+                  <span class="wn-cat-dot" aria-hidden="true"></span>
+                  <span class="cat-name">{{ c.name }}</span>
+                  <span class="cat-count" [attr.aria-label]="c.noteCount + ' notes'">{{ c.noteCount }}</span>
+                </button>
+                <button mat-icon-button class="cat-menu-btn" [matMenuTriggerFor]="catMenu"
+                        [attr.aria-label]="'More actions for ' + c.name">
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #catMenu="matMenu">
+                  <button mat-menu-item (click)="catActions.rename(c)"><mat-icon>edit</mat-icon> Rename</button>
+                  <button mat-menu-item (click)="catActions.remove(c)"><mat-icon>delete</mat-icon> Delete</button>
+                </mat-menu>
+              </li>
+            } @empty {
+              @if (catSearch()) {
+                <li class="px-2 py-2 text-muted-ink small">No category matches "{{ catSearch() }}".</li>
+              }
+            }
+            @if (canCreateFromSearch()) {
+              <li>
+                <button type="button" class="cat-item create" (click)="createCategory()">
+                  <mat-icon class="cat-icon" aria-hidden="true">add</mat-icon>
+                  <span class="cat-name">Create "{{ catSearch().trim() }}"</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+    </mat-sidenav>
+    <mat-sidenav-content>
+      <main class="h-100">
+        <router-outlet />
+      </main>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+</div>

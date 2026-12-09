@@ -1,0 +1,119 @@
+.app-header {
+  height: var(--wn-header-h);
+  background: var(--wn-surface);
+  color: var(--wn-ink);
+  border-bottom: 1px solid var(--wn-border);
+}
+.brand {
+  font-size: 34px;
+  line-height: 1;
+  color: var(--wn-ink);
+}
+.sidenav {
+  width: 264px;
+  padding-top: 8px;
+}
+.mat-mdc-list-item.mdc-list-item--activated {
+  --mdc-list-list-item-selected-container-color: var(--wn-accent-soft);
+}
+.mdc-list-item--activated .mat-icon {
+  color: var(--wn-accent);
+}
+
+// ── Categories ─────────────────────────────
+.cats {
+  border-top: 1px dashed var(--wn-paper-edge);
+  margin-top: 4px;
+}
+.cat-heading {
+  font-size: 26px;
+  line-height: 40px;
+  font-weight: 700;
+}
+.cat-search {
+  padding: 4px 10px;
+  border: 1px solid var(--wn-border);
+  border-radius: 8px;
+  background: var(--wn-paper);
+  .mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--wn-ink-muted);
+  }
+  input {
+    border: 0;
+    outline: 0;
+    min-width: 0;
+    background: transparent;
+    color: var(--wn-ink);
+    font: inherit;
+    font-size: 15px;
+    line-height: 26px;
+  }
+  &:focus-within {
+    outline: 3px solid var(--wn-focus);
+    outline-offset: 1px;
+  }
+}
+.cat-list {
+  list-style: none;
+  overflow-x: hidden;
+}
+.cat-item {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--wn-ink);
+  font-size: 15px;
+  &:hover {
+    background: var(--wn-accent-soft);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--wn-focus);
+    outline-offset: -1px;
+  }
+  &.active {
+    background: var(--wn-accent-soft);
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--wn-accent);
+  }
+  &.create {
+    color: var(--wn-accent);
+    font-weight: 600;
+  }
+}
+.cat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  margin-left: -4px;
+}
+.cat-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cat-count {
+  font-size: 14px;
+  color: var(--wn-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.cat-menu-btn {
+  flex-shrink: 0;
+  opacity: 0.55;
+  li:hover &,
+  &:focus-visible {
+    opacity: 1;
+  }
+}

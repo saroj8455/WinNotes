@@ -5,12 +5,14 @@
  * Lined-paper rhythm: 28px line height == ruled line spacing.
  */
 html {
+  height: 100%;
   background: var(--paper);
 }
 
 body {
+  box-sizing: border-box;
   margin: 0;
-  min-height: 100%;
+  min-height: 100%; /* with html height:100% -> lines cover the whole sheet */
   /* padding-top == background-position-y of the lines, so text sits on the ruling */
   padding: 14px 28px 56px 60px;
   color: var(--ink);

@@ -41,6 +41,7 @@
 }
 
 .dark-theme {
+  color-scheme: dark; // native scrollbars + form controls follow the theme
   --wn-desk: #1c1b19;
   --wn-surface: #232220;
   --wn-paper: #2b2a27;

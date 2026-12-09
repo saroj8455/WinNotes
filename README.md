@@ -5,6 +5,12 @@ Paper-style notes for Windows: **Angular 17 + Angular Material + Bootstrap (grid
 Lined-paper notes with paperclips and handwritten headings, a rich-text editor with highlighted code blocks,
 light and dark themes, WCAG 2.1 AA colours, Material dialogs for every result, and everything stored offline on your PC.
 
+## Features (0.3)
+- Notes on lined paper with a rich-text editor (TinyMCE, self-hosted) and code highlighting
+- **Categories** (searchable, create/rename/delete, colour chips) with 22 sample notes
+- Handles **hundreds of notes**: virtual scrolling, compact list with preview tooltips above 100 notes
+- Light/dark theme, WCAG 2.1 AA, local SQLite, close confirmation
+
 ## Quick start
 ```bash
 npm install

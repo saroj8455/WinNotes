@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import type { Note, WinNotesApi } from '@shared/contracts';
+import type { Category, CategoryColor, Note, NoteSummary, WinNotesApi } from '@shared/contracts';
 
 /**
  * Single entry point to the Electron bridge (`window.api`).
@@ -7,7 +7,7 @@ import type { Note, WinNotesApi } from '@shared/contracts';
  *
  * When the app runs in a plain browser (`npm run serve`), a localStorage-backed
  * mock is used so UI work is possible without Electron. Data is NOT shared with
- * the real SQLite DB.
+ * the real SQLite DB, and there are no seeded notes.
  */
 @Injectable({ providedIn: 'root' })
 export class ElectronApiService {
@@ -20,13 +20,26 @@ function toText(html: string): string {
   return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
+const COLORS: CategoryColor[] = ['clay', 'sage', 'sky', 'plum', 'sand', 'rose', 'teal', 'slate'];
+
 function createBrowserMock(): WinNotesApi {
-  const KEY = 'winnotes.mock.notes';
-  const load = (): Note[] => JSON.parse(localStorage.getItem(KEY) ?? '[]');
-  const save = (n: Note[]) => localStorage.setItem(KEY, JSON.stringify(n));
-  const sort = (n: Note[]) =>
+  const NOTES = 'winnotes.mock.notes';
+  const CATS = 'winnotes.mock.categories';
+  type StoredCat = Omit<Category, 'noteCount'>;
+
+  const loadNotes = (): Note[] => JSON.parse(localStorage.getItem(NOTES) ?? '[]');
+  const saveNotes = (n: Note[]) => localStorage.setItem(NOTES, JSON.stringify(n));
+  const loadCats = (): StoredCat[] => JSON.parse(localStorage.getItem(CATS) ?? '[]');
+  const saveCats = (c: StoredCat[]) => localStorage.setItem(CATS, JSON.stringify(c));
+  const sort = <T extends NoteSummary>(n: T[]) =>
     n.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
-  const excerpt = (html: string) => toText(html).slice(0, 160);
+  const summary = ({ content: _c, ...s }: Note): NoteSummary => s;
+  const withCount = (c: StoredCat): Category => ({
+    ...c,
+    noteCount: loadNotes().filter((n) => n.categoryId === c.id).length,
+  });
+  const nameTaken = (name: string, exceptId?: number) =>
+    loadCats().some((c) => c.name.toLowerCase() === name.toLowerCase() && c.id !== exceptId);
 
   return {
     app: {
@@ -36,50 +49,102 @@ function createBrowserMock(): WinNotesApi {
         electron: '-',
         node: '-',
         chrome: navigator.userAgent,
-        dbPath: `localStorage:${KEY}`,
+        dbPath: `localStorage:${NOTES}`,
       }),
       confirmClose: async () => window.close(),
       onCloseRequested: () => () => undefined,
     },
     notes: {
-      list: async (search) => {
-        const q = search?.trim().toLowerCase();
-        const all = load();
-        return sort(q ? all.filter((n) => (n.title + ' ' + toText(n.content)).toLowerCase().includes(q)) : all);
+      list: async (query = {}) => {
+        const q = query.search?.trim().toLowerCase();
+        const cats = loadCats();
+        let all = loadNotes();
+        if (query.categoryId === null) all = all.filter((n) => n.categoryId === null);
+        else if (typeof query.categoryId === 'number') all = all.filter((n) => n.categoryId === query.categoryId);
+        if (q) {
+          all = all.filter((n) => {
+            const cat = cats.find((c) => c.id === n.categoryId)?.name ?? '';
+            return `${n.title} ${toText(n.content)} ${cat}`.toLowerCase().includes(q);
+          });
+        }
+        return sort(all.map(summary));
       },
-      get: async (id) => load().find((n) => n.id === id) ?? null,
+      get: async (id) => loadNotes().find((n) => n.id === id) ?? null,
       create: async (input) => {
         if (!input.title?.trim()) throw new Error('Title is required');
-        const all = load();
+        const all = loadNotes();
         const now = new Date().toISOString();
         const content = input.content ?? '';
         const note: Note = {
           id: Math.max(0, ...all.map((n) => n.id)) + 1,
           title: input.title.trim(),
           content,
-          excerpt: excerpt(content),
+          excerpt: toText(content).slice(0, 160),
           pinned: !!input.pinned,
+          categoryId: input.categoryId ?? null,
           createdAt: now,
           updatedAt: now,
         };
-        save([...all, note]);
+        saveNotes([...all, note]);
         return note;
       },
       update: async (input) => {
-        const all = load();
+        const all = loadNotes();
         const i = all.findIndex((n) => n.id === input.id);
-        if (i < 0) throw new Error(`Note ${input.id} not found`);
+        if (i < 0) throw new Error('This note no longer exists');
         if (input.title !== undefined && !input.title.trim()) throw new Error('Title is required');
-        const next = { ...all[i], ...input, updatedAt: new Date().toISOString() };
-        next.excerpt = excerpt(next.content);
+        const next: Note = { ...all[i], ...input, updatedAt: new Date().toISOString() };
+        if (input.categoryId === undefined) next.categoryId = all[i].categoryId;
+        next.excerpt = toText(next.content).slice(0, 160);
         all[i] = next;
-        save(all);
+        saveNotes(all);
         return next;
       },
       delete: async (id) => {
-        const all = load();
-        save(all.filter((n) => n.id !== id));
+        const all = loadNotes();
+        saveNotes(all.filter((n) => n.id !== id));
         return all.some((n) => n.id === id);
+      },
+    },
+    categories: {
+      list: async () => {
+        const notes = loadNotes();
+        return {
+          categories: loadCats()
+            .map(withCount)
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
+          total: notes.length,
+          uncategorized: notes.filter((n) => n.categoryId === null).length,
+        };
+      },
+      create: async (input) => {
+        const name = input.name?.replace(/\s+/g, ' ').trim();
+        if (!name) throw new Error('Category name is required');
+        if (nameTaken(name)) throw new Error(`A category named "${name}" already exists`);
+        const cats = loadCats();
+        const cat: StoredCat = {
+          id: Math.max(0, ...cats.map((c) => c.id)) + 1,
+          name,
+          color: input.color ?? COLORS[cats.length % COLORS.length],
+        };
+        saveCats([...cats, cat]);
+        return withCount(cat);
+      },
+      update: async (input) => {
+        const cats = loadCats();
+        const i = cats.findIndex((c) => c.id === input.id);
+        if (i < 0) throw new Error('This category no longer exists');
+        const name = input.name?.replace(/\s+/g, ' ').trim() ?? cats[i].name;
+        if (nameTaken(name, input.id)) throw new Error(`A category named "${name}" already exists`);
+        cats[i] = { ...cats[i], name, color: input.color ?? cats[i].color };
+        saveCats(cats);
+        return withCount(cats[i]);
+      },
+      delete: async (id) => {
+        const cats = loadCats();
+        saveCats(cats.filter((c) => c.id !== id));
+        saveNotes(loadNotes().map((n) => (n.categoryId === id ? { ...n, categoryId: null } : n)));
+        return cats.some((c) => c.id === id);
       },
     },
   };

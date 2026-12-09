@@ -1,25 +1,49 @@
+import { ScrollingModule } from '@angular/cdk/scrolling';
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, HostListener, NgZone, OnInit, computed, effect, inject, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  NgZone,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatAutocompleteModule, type MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { EditorModule } from '@tinymce/tinymce-angular';
-import { NotesStore } from '@core/services/notes.store';
+import { CategoriesStore } from '@core/services/categories.store';
+import { CategoryActionsService } from '@core/services/category-actions.service';
+import { NotesStore, type ListView } from '@core/services/notes.store';
 import { ThemeService } from '@core/services/theme.service';
 import { UiActionService } from '@core/services/ui-action.service';
-import type { Note } from '@shared/contracts';
+import { toUserMessage } from '@core/utils/errors';
+import type { NoteSummary } from '@shared/contracts';
 import { Subject, debounceTime } from 'rxjs';
 import { PaperclipComponent } from '../../shared/components/paperclip.component';
 import { DialogService } from '../../shared/dialogs/dialog.service';
 import { buildEditorInit } from './editor-config';
 
+/** Value of an option in the category picker. */
+type CategoryPick = number | null | { create: string };
+
+/** Row heights for the virtual-scroll list (must match notes-page.component.scss). */
+export const CARD_ROW_PX = 156;
+export const COMPACT_ROW_PX = 44;
+
 /**
- * Notes: paper-card list (left) + lined-paper editor sheet (right).
+ * Notes: virtualised list (paper cards, or compact rows with tooltips) + lined-paper editor sheet.
  * Every user action goes through UiActionService (blocking loader + success/error dialog).
  */
 @Component({
@@ -28,8 +52,11 @@ import { buildEditorInit } from './editor-config';
   imports: [
     DatePipe,
     ReactiveFormsModule,
+    ScrollingModule,
     EditorModule,
+    MatAutocompleteModule,
     MatButtonModule,
+    MatButtonToggleModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -42,6 +69,8 @@ import { buildEditorInit } from './editor-config';
 })
 export class NotesPageComponent implements OnInit {
   readonly store = inject(NotesStore);
+  readonly categories = inject(CategoriesStore);
+  private readonly catActions = inject(CategoryActionsService);
   private readonly theme = inject(ThemeService);
   private readonly ui = inject(UiActionService);
   private readonly dialogs = inject(DialogService);
@@ -50,10 +79,35 @@ export class NotesPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly search$ = new Subject<string>();
 
+  readonly cardRowPx = CARD_ROW_PX;
+  readonly compactRowPx = COMPACT_ROW_PX;
+
   readonly form = this.fb.nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
     content: [''],
     pinned: [false],
+    categoryId: this.fb.control<number | null>(null),
+  });
+
+  /** Text in the category picker (search term while typing, otherwise the chosen name). */
+  readonly catText = signal('');
+  readonly catOptions = computed(() => {
+    const t = this.catText().trim();
+    // When the box just shows the current category's name, list everything.
+    const current = this.categories.get(this.currentCategoryId());
+    return t && t !== current?.name ? this.categories.filter(t) : this.categories.categories();
+  });
+  readonly canCreateCat = computed(() => {
+    const t = this.catText().trim();
+    return !!t && !this.categories.findExact(t);
+  });
+  private readonly currentCategoryId = signal<number | null>(null);
+
+  readonly filterLabel = computed(() => {
+    const f = this.store.category();
+    if (f === 'all') return 'All notes';
+    if (f === 'none') return 'Uncategorized';
+    return this.categories.get(f)?.name ?? 'Category';
   });
 
   /** Re-created when appearance changes (TinyMCE skin/content CSS are init-time only). */
@@ -64,14 +118,27 @@ export class NotesPageComponent implements OnInit {
   );
   readonly editorKey = computed(() => `${this.theme.dark()}-${this.theme.handwriting()}`);
 
+  readonly categoryLabel = (pick: CategoryPick): string =>
+    pick === null ? '' : typeof pick === 'number' ? (this.categories.get(pick)?.name ?? '') : pick.create;
+
   constructor() {
     // Load the selected note into the sheet whenever the selection (or saved version) changes.
     effect(() => {
       const note = this.store.selected();
       untracked(() => {
-        this.form.reset(note ? { title: note.title, content: note.content, pinned: note.pinned } : undefined);
+        this.form.reset(
+          note
+            ? { title: note.title, content: note.content, pinned: note.pinned, categoryId: note.categoryId }
+            : undefined,
+        );
         this.store.unsavedTitle.set(null);
+        this.syncCatText();
       });
+    });
+    // A renamed category should show its new name in the picker.
+    effect(() => {
+      this.categories.byId();
+      untracked(() => this.syncCatText());
     });
 
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.syncUnsaved());
@@ -84,7 +151,7 @@ export class NotesPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    void this.ui.run(() => this.store.load(), {
+    void this.ui.run(() => this.store.refresh(), {
       busy: 'Opening your notes…',
       errorTitle: "Couldn't load notes",
     });
@@ -109,8 +176,24 @@ export class NotesPageComponent implements OnInit {
     this.store.unsavedTitle.set(this.form.dirty ? this.form.controls.title.value || 'Untitled note' : null);
   }
 
+  // ── List ────────────────────────────────
+
   onSearch(term: string): void {
     this.search$.next(term);
+  }
+
+  setView(view: ListView): void {
+    this.store.setView(view);
+  }
+
+  trackNote = (_: number, n: NoteSummary) => n.id;
+
+  /** Multi-line Material tooltip for compact rows (tooltip class keeps the line breaks). */
+  tooltipFor(n: NoteSummary): string {
+    const cat = this.categories.get(n.categoryId)?.name ?? 'Uncategorized';
+    const when = new Date(n.updatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    const excerpt = n.excerpt.length > 220 ? n.excerpt.slice(0, 219).trimEnd() + '…' : n.excerpt;
+    return `${n.title}\n${n.pinned ? 'Pinned · ' : ''}${cat} · edited ${when}${excerpt ? '\n\n' + excerpt : ''}`;
   }
 
   @HostListener('document:keydown.control.s', ['$event'])
@@ -138,19 +221,64 @@ export class NotesPageComponent implements OnInit {
     return this.confirmDiscard();
   }
 
-  async open(note: Note): Promise<void> {
-    if (note.id === this.store.selected()?.id) return;
-    if (await this.confirmDiscard()) this.store.select(note);
+  /** Opening is a quick read, so it uses no blocking loader; failures still get a dialog. */
+  async open(id: number): Promise<void> {
+    if (id === this.store.selected()?.id) return;
+    if (!(await this.confirmDiscard())) return;
+    try {
+      await this.store.open(id);
+    } catch (err) {
+      await this.dialogs.error("Couldn't open the note", toUserMessage(err));
+      await this.store.load().catch(() => undefined);
+    }
   }
 
   async newNote(): Promise<void> {
     if (!(await this.confirmDiscard())) return;
-    await this.ui.run(() => this.store.create({ title: 'Untitled note' }), {
+    const f = this.store.category();
+    const categoryId = typeof f === 'number' ? f : null;
+    await this.ui.run(() => this.store.create({ title: 'Untitled note', categoryId }), {
       busy: 'Creating note…',
       success: { title: 'Note created', message: 'A fresh sheet is ready. Give it a title and start writing.' },
       errorTitle: "Couldn't create the note",
     });
   }
+
+  // ── Category picker ─────────────────────
+
+  private syncCatText(): void {
+    const id = this.form.controls.categoryId.value;
+    this.currentCategoryId.set(id);
+    this.catText.set(this.categories.get(id)?.name ?? '');
+  }
+
+  private setNoteCategory(id: number | null): void {
+    const c = this.form.controls.categoryId;
+    if (c.value !== id) {
+      c.setValue(id);
+      c.markAsDirty();
+      this.form.updateValueAndValidity();
+    }
+    this.syncCatText();
+  }
+
+  async onCategoryPicked(event: MatAutocompleteSelectedEvent): Promise<void> {
+    const pick = event.option.value as CategoryPick;
+    if (pick === null || typeof pick === 'number') {
+      this.setNoteCategory(pick);
+      return;
+    }
+    const created = await this.catActions.create(pick.create);
+    if (created) this.setNoteCategory(created.id);
+    else this.syncCatText();
+  }
+
+  /** Panel closed without a pick: show the current category again. */
+  onCategoryPanelClosed(): void {
+    setTimeout(() => this.syncCatText());
+  }
+
+  // ── Editor actions ──────────────────────
 
   togglePinned(): void {
     const c = this.form.controls.pinned;

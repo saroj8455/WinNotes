@@ -9,22 +9,67 @@
  *   and a handler in `electron/ipc/`. See docs/ipc.md.
  */
 
-export interface Note {
+/** Colour keys for categories. CSS lives in src/styles/_categories.scss (WCAG-checked pairs). */
+export type CategoryColor = 'clay' | 'sage' | 'sky' | 'plum' | 'sand' | 'rose' | 'teal' | 'slate';
+
+export interface Category {
+  id: number;
+  name: string;
+  color: CategoryColor;
+  noteCount: number;
+}
+
+/** Sidebar data: categories with counts + totals. */
+export interface CategoryOverview {
+  categories: Category[];
+  total: number;
+  uncategorized: number;
+}
+
+export interface CategoryCreate {
+  name: string;
+  color?: CategoryColor;
+}
+
+export interface CategoryUpdate {
+  id: number;
+  name?: string;
+  color?: CategoryColor;
+}
+
+/** Lightweight note for lists (no HTML content) — keeps big lists fast. */
+export interface NoteSummary {
   id: number;
   title: string;
-  /** Rich text (HTML produced by the TinyMCE editor). */
-  content: string;
   /** Plain-text preview (first ~160 chars of the content, tags stripped). */
   excerpt: string;
   pinned: boolean;
+  categoryId: number | null;
   createdAt: string; // ISO-8601 (UTC)
   updatedAt: string; // ISO-8601 (UTC)
+}
+
+/** Full note (opened in the editor). */
+export interface Note extends NoteSummary {
+  /** Rich text (HTML produced by the TinyMCE editor). */
+  content: string;
+}
+
+/**
+ * List filter.
+ * categoryId: undefined = all notes, null = uncategorized only, number = that category.
+ * search matches title, note text and category name.
+ */
+export interface NoteQuery {
+  search?: string;
+  categoryId?: number | null;
 }
 
 export interface NoteCreate {
   title: string;
   content?: string;
   pinned?: boolean;
+  categoryId?: number | null;
 }
 
 export interface NoteUpdate {
@@ -32,6 +77,8 @@ export interface NoteUpdate {
   title?: string;
   content?: string;
   pinned?: boolean;
+  /** null clears the category; undefined keeps it. */
+  categoryId?: number | null;
 }
 
 export interface AppInfo {
@@ -51,7 +98,11 @@ export type IpcChannel =
   | 'notes:get'
   | 'notes:create'
   | 'notes:update'
-  | 'notes:delete';
+  | 'notes:delete'
+  | 'categories:list'
+  | 'categories:create'
+  | 'categories:update'
+  | 'categories:delete';
 
 /** Event channels (main -> renderer, webContents.send). */
 export type IpcEvent = 'app:close-requested';
@@ -66,10 +117,17 @@ export interface WinNotesApi {
     onCloseRequested(callback: () => void): () => void;
   };
   notes: {
-    list(search?: string): Promise<Note[]>;
+    list(query?: NoteQuery): Promise<NoteSummary[]>;
     get(id: number): Promise<Note | null>;
     create(input: NoteCreate): Promise<Note>;
     update(input: NoteUpdate): Promise<Note>;
+    delete(id: number): Promise<boolean>;
+  };
+  categories: {
+    list(): Promise<CategoryOverview>;
+    create(input: CategoryCreate): Promise<Category>;
+    update(input: CategoryUpdate): Promise<Category>;
+    /** Notes in the category become uncategorized. */
     delete(id: number): Promise<boolean>;
   };
 }

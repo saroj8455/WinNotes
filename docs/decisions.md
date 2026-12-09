@@ -33,7 +33,10 @@ which includes `node:sqlite` (`DatabaseSync`), and we verified it works inside E
 ## ADR-004: Hash routing and relative base href
 **Date:** 2026-12-09 · **Status:** Accepted
 **Context:** The packaged app loads `index.html` via `file://`; path-based routes break on reload and absolute asset URLs fail.
-**Decision:** `withHashLocation()` and `baseHref: "./"`.
+**Decision:** `withHashLocation()` and `baseHref: "./index.html"`.
+**Update (0.3.0):** was `"./"`. Angular writes relative hash URLs (`#/notes`) that the browser resolves against
+`<base>`; with `./` that became `…/browser/#/notes` (no `index.html`) and **a reload showed a blank page**.
+`./index.html` keeps every relative asset URL in the same folder and keeps `index.html` in the address. E2E checks it.
 **Consequences:** URLs look like `#/notes`. Do not change without switching to a custom protocol (`protocol.handle`).
 
 ## ADR-005: Signal-based stores, no NgRx
@@ -84,3 +87,22 @@ before closing, and a central loader that blocks interaction during operations.
 **Decision:** Inter, Caveat, Patrick Hand, and JetBrains Mono come from `@fontsource/*` (OFL); Material Icons and
 Prism come from npm. Fonts are copied to `assets/fonts` for the TinyMCE iframe. Logo is an original SVG.
 **Consequences:** Fully offline, and the CSP stays `'self'`.
+
+## ADR-011: One category per note (not tags)
+**Context:** Owner wants notes grouped by topic (Docker, Java, …), searchable, user-extendable.
+**Decision:** `categories` table + nullable `notes.category_id` (`ON DELETE SET NULL`). Names unique (`COLLATE NOCASE`),
+max 40 chars, colour from a fixed 8-colour palette (round-robin). Deleting a category never deletes notes.
+**Why not tags:** many-to-many adds UI and query complexity the owner didn't ask for; a later `note_tags` table can coexist.
+
+## ADR-012: Seed sample notes once per database
+**Decision:** `electron/db/seed.ts` runs after migrations; inserts 9 categories + 22 notes in one transaction and
+records `app_meta['seed.v1']`, so deleted samples never come back. It only inserts (`INSERT OR IGNORE` for categories);
+it never edits user data. Existing databases also receive the samples once (owner request).
+
+## ADR-013: Large lists: summaries + virtual scroll + auto-compact
+**Context:** With hundreds of notes, rendering every card (and shipping every note's HTML) gets slow.
+**Decision:** `notes:list` returns `NoteSummary` (no HTML; excerpt ≤ 400 chars of plain text); the full note loads on open.
+The list uses `cdk-virtual-scroll-viewport` with fixed row heights (cards 156px, compact 44px, kept in sync between
+`notes-page.component.ts` and `.scss`). View preference (Automatic / Cards / Compact) is stored in localStorage;
+Automatic turns compact above **100** notes. Compact rows show details in a `matTooltip` (`wn-note-tooltip`, multi-line).
+Card tilt uses index parity (not `:nth-child`, which breaks with recycled DOM).

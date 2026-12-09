@@ -8,14 +8,19 @@ The single source of truth is `shared/contracts.ts`.
 |---|---|---|---|
 | `app:info` | `app.info()` | none | `AppInfo` (versions, DB path) |
 | `app:confirm-close` | `app.confirmClose()` | none | `void`; the main process closes the window |
-| `notes:list` | `notes.list(search?)` | `string?` | `Note[]` (pinned first, newest first; search = title + plain text) |
+| `notes:list` | `notes.list(query?)` | `NoteQuery {search?, categoryId?}` (`categoryId` undefined = all, `null` = uncategorized) | `NoteSummary[]` (no HTML; pinned first, newest first; search = title + text + category name) |
 | `notes:get` | `notes.get(id)` | `number` | `Note \| null` |
 | `notes:create` | `notes.create(input)` | `NoteCreate` | `Note` (throws if title is empty or longer than 200) |
 | `notes:update` | `notes.update(input)` | `NoteUpdate` (partial + id) | `Note` |
 | `notes:delete` | `notes.delete(id)` | `number` | `boolean` |
+| `categories:list` | `categories.list()` | none | `CategoryOverview {categories (with noteCount), total, uncategorized}` |
+| `categories:create` | `categories.create(input)` | `CategoryCreate {name, color?}` | `Category` (throws on duplicate name, case-insensitive) |
+| `categories:update` | `categories.update(input)` | `CategoryUpdate {id, name?, color?}` | `Category` |
+| `categories:delete` | `categories.delete(id)` | `number` | `boolean` (notes become uncategorized) |
 
 `Note.content` is HTML (TinyMCE). `Note.excerpt` is a ≤160-character plain-text preview made in the main process.
-Handlers validate ids (positive integers) and titles.
+Handlers validate ids (positive integers), titles, category names (1–40 chars) and category references.
+`notes:create`/`notes:update` accept `categoryId` (`null` clears it; omitted on update = unchanged).
 
 ## Events (main → renderer)
 | Event | Subscribe | Meaning |

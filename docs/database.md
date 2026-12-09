@@ -10,7 +10,7 @@
 `app.getPath('userData')/data/winnotes.db` → `C:\Users\<you>\AppData\Roaming\WinNotes\data\winnotes.db`.
 Dev and production use the same file. To reset, close the app and delete the folder.
 
-## Schema (current: v2)
+## Schema (current: v3)
 ```sql
 CREATE TABLE notes (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -22,10 +22,22 @@ CREATE TABLE notes (
   content_text TEXT  NOT NULL DEFAULT ''           -- v2: plain-text copy of content
 );
 CREATE INDEX idx_notes_updated ON notes(updated_at DESC);
+
+-- v3
+CREATE TABLE categories (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT NOT NULL COLLATE NOCASE UNIQUE,   -- "docker" == "Docker"
+  color      TEXT NOT NULL DEFAULT 'clay',           -- clay|sage|sky|plum|sand|rose|teal|slate
+  created_at TEXT NOT NULL DEFAULT (ISO-8601 UTC now)
+);
+ALTER TABLE notes ADD COLUMN category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL;
+CREATE INDEX idx_notes_category ON notes(category_id);
+CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);   -- e.g. seed.v1
 ```
 | Version | Change |
 |---|---|
 | v1 | `notes` table (content = plain text) |
+| v3 | `categories`, `notes.category_id` (deleting a category sets its notes to NULL = Uncategorized), `app_meta`. |
 | v2 | `content` becomes HTML from the rich-text editor; adds `content_text` (plain text for search + previews). Existing rows are backfilled with `content_text = content`. |
 
 `content_text` is computed in the repository on every create/update by `htmlToText()` (`electron/db/html-text.ts`).
@@ -41,11 +53,11 @@ On startup `runMigrations()` applies every migration above the current version, 
 2. Update the repository + `shared/contracts.ts` models.
 3. Update the schema section above and add a changelog entry.
 
-Example (a future v3):
+Example (a future v4):
 ```ts
-// v3 — tags
+// v4 — tags (many-to-many, alongside categories)
 `
-CREATE TABLE tags (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE);
+CREATE TABLE tags (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE);
 CREATE TABLE note_tags (
   note_id INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
   tag_id  INTEGER NOT NULL REFERENCES tags(id)  ON DELETE CASCADE,
@@ -53,6 +65,17 @@ CREATE TABLE note_tags (
 );
 `,
 ```
+
+## Sample data (seed)
+`electron/db/seed.ts` runs right after migrations (`database.ts`). If `app_meta` has no `seed.v1` key it inserts
+9 categories and 22 sample notes (Docker, VPS, DevOps, AWS, Collection Framework, Java, Spring Boot, Medium Notes,
+LinkedIn) in one transaction and sets the key. It never runs again for that DB, so deleted samples stay deleted,
+and it never changes existing notes. To re-seed a test DB: `DELETE FROM app_meta WHERE key = 'seed.v1'`.
+To add more samples later, add a new key (`seed.v2`) instead of editing `seed.v1`.
+
+## Large collections
+`notes:list` selects summary columns only (no `content` HTML; excerpt from `substr(content_text, 1, 400)`), so the
+list stays light with thousands of notes. Search: `title`, `content_text` and the category name (`LIKE`).
 
 ## Repository pattern
 - One `*.repository.ts` per aggregate in `electron/db/`. **All SQL lives there.**

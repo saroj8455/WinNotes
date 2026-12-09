@@ -23,11 +23,17 @@ const api: WinNotesApi = {
     onCloseRequested: (callback) => on('app:close-requested', callback),
   },
   notes: {
-    list: (search) => invoke('notes:list', search),
+    list: (query) => invoke('notes:list', query),
     get: (id) => invoke('notes:get', id),
     create: (input) => invoke('notes:create', input),
     update: (input) => invoke('notes:update', input),
     delete: (id) => invoke('notes:delete', id),
+  },
+  categories: {
+    list: () => invoke('categories:list'),
+    create: (input) => invoke('categories:create', input),
+    update: (input) => invoke('categories:update', input),
+    delete: (id) => invoke('categories:delete', id),
   },
 };
 

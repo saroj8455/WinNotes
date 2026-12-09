@@ -93,9 +93,10 @@
               "node_modules/prismjs/components/prism-rust.min.js",
               "node_modules/prismjs/components/prism-yaml.min.js",
               "node_modules/prismjs/components/prism-markdown.min.js",
-              "node_modules/prismjs/components/prism-scss.min.js"
+              "node_modules/prismjs/components/prism-scss.min.js",
+              "node_modules/prismjs/components/prism-docker.min.js"
             ],
-            "baseHref": "./",
+            "baseHref": "./index.html",
             "stylePreprocessorOptions": {
               "includePaths": [
                 "src/styles"
@@ -229,7 +230,8 @@
               "node_modules/prismjs/components/prism-rust.min.js",
               "node_modules/prismjs/components/prism-yaml.min.js",
               "node_modules/prismjs/components/prism-markdown.min.js",
-              "node_modules/prismjs/components/prism-scss.min.js"
+              "node_modules/prismjs/components/prism-scss.min.js",
+              "node_modules/prismjs/components/prism-docker.min.js"
             ],
             "stylePreprocessorOptions": {
               "includePaths": [

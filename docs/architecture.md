@@ -96,5 +96,8 @@ WinNotes/
 - Single-instance lock prevents two processes writing the same DB.
 
 ## State management (renderer)
-Signal-based stores in `core/services/` (`NotesStore`): `signal()` for state, `computed()` for derived state,
+Signal-based stores in `core/services/`: `NotesStore` (summaries list, open note, search, category filter,
+list view) and `CategoriesStore` (categories + counts, search). `CategoryActionsService` holds the category
+dialogs (create/rename/delete) shared by the sidebar and the editor picker.
+Stores: `signal()` for state, `computed()` for derived state,
 async methods call the API and refresh. No NgRx: add it only if complexity demands it (record an ADR).

@@ -2,6 +2,32 @@
 
 Format: newest first. Use the `package.json` version.
 
+## 0.3.0 — 2026-12-09
+### Added
+- **Categories:** each note can have one category (Docker, VPS, DevOps, AWS, Collection Framework, Java,
+  Spring Boot, Medium Notes, LinkedIn, or your own). Sidebar section with note counts, "All notes",
+  "Uncategorized", a **Find category** search box, "New category", and Rename/Delete per category.
+  Deleting a category keeps its notes (they move to Uncategorized). Names are unique, case-insensitive.
+- **Category picker** on the note sheet: type to search, pick, or choose **Create "…"** to add a category inline.
+  Notes created while a category filter is active get that category.
+- Category chips on note cards; 8 category colours that meet WCAG AA in light and dark themes.
+- Note search now also matches the category name.
+- **Sample notes:** 22 notes in 9 categories, seeded once per database (also into existing databases; nothing is changed or removed).
+- **Large collections (100+ notes):** the list uses CDK virtual scrolling (only visible rows are in the DOM) and
+  loads summaries without HTML. View toggle: Automatic / Paper cards / Compact. Automatic switches to the
+  **compact list above 100 notes**; each compact row shows a **Material tooltip** with title, category, date and preview.
+- DB **v3** migration: `categories` table, `notes.category_id` (FK, `ON DELETE SET NULL`), `app_meta` table.
+- IPC: `categories:list|create|update|delete`; `notes:list` takes a `NoteQuery` and returns `NoteSummary[]`.
+- Tests: unit tests for category search and auto-compact; e2e grows to 42 checks (categories, picker,
+  inline create, duplicate names, delete category, 150+ notes, virtual scroll, tooltip, reload).
+
+### Fixed
+- **Ruled lines stopped after a few lines** in the editor: the lined background now fills the whole sheet.
+- **Reloading the window showed a blank page** in the packaged app: hash URLs resolved against `<base href="./">`
+  dropped `index.html`. `baseHref` is now `./index.html` (ADR-004 updated).
+- Prompt dialog form submit could reload the page (form now bound to a `FormGroup`).
+- Native scrollbars follow the dark theme (`color-scheme: dark`).
+
 ## 0.2.0 — 2026-12-09
 ### Added
 - **Branding & theme:** "paper desk" look (cream paper, ruled lines, red margin, paperclips, handwritten

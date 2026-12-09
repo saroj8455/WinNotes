@@ -9,6 +9,7 @@
 @use 'theme';
 @use 'paper';
 @use 'tinymce';
+@use 'categories';
 
 @include theme.apply();
 
@@ -77,5 +78,14 @@ a {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+// CDK virtual scroll sizes its content wrapper to the widest row; pin it to the viewport width
+// so long (ellipsised) titles never cause horizontal scrolling. Global: the wrapper is CDK-owned DOM.
+.note-viewport {
+  overflow-x: hidden;
+  .cdk-virtual-scroll-content-wrapper {
+    width: 100%;
   }
 }

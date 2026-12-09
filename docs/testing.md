@@ -11,9 +11,16 @@
   notes in `%APPDATA%\WinNotes` are never touched.
 - `steps.js` drives the UI by running JS in the renderer, checks each step, and saves screenshots to
   `%TEMP%\winnotes-e2e\shots\`.
-- Exit code 0 = pass. Any renderer `console.error` (e.g. a CSP violation) also fails the run.
+- Exit code 0 = pass. Any renderer `console.error` (e.g. a CSP violation) also fails the run, except errors a
+step provokes on purpose (listed in `EXPECTED_ERRORS` in `run.js`).
 
-Covered flows: global styles load under the CSP · blocking loader + `inert` · success dialogs (OK focused) ·
+The isolated DB starts with the **seed** (22 notes, 9 categories); steps assume that.
+
+Covered flows: seed present · category filter · sidebar category search + "Create" offer · category picker
+(pick, inline create) · new category via prompt · duplicate name refused · delete category (notes kept) ·
+search by category name · 130 bulk notes → auto compact view, virtual scroll, Material tooltip, view toggle ·
+window reload keeps `index.html#/notes` ·
+global styles load under the CSP · blocking loader + `inert` · success dialogs (OK focused) ·
 fresh/saved notes are not "unsaved" · Prism highlighting · delete confirmation (Cancel focused) · search in
 note text · dark theme · delete · close-app confirmation (No keeps it open, Yes closes).
 

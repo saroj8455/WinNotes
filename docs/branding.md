@@ -73,3 +73,18 @@ All fonts are bundled from `@fontsource/*` (latin subset), so they work offline.
 ## Logo / app icon
 `src/assets/brand/logo.svg` is the source of truth. `build/icon.png` (512×512) is rendered from it and used by
 electron-builder for the exe/installer icon and by the dev window. After changing the SVG, run `npm run icon`.
+
+## Category colours
+Defined in `src/styles/_categories.scss`; each has a light and a dark pair (chip background / text).
+All chip text pairs are ≥ 6.0:1 and category text on paper ≥ 7.3:1 (WCAG AA needs 4.5:1).
+
+| Key | Light bg / fg | Dark bg / fg |
+|---|---|---|
+| clay | #f6e3da / #8a3f22 | #4a3229 / #f2c2ac |
+| sage | #e1ede4 / #2e5a3c | #2c3d31 / #b5dbc0 |
+| sky | #dce9f5 / #1f4e79 | #263646 / #b5d2ee |
+| plum | #ebe0f0 / #5b3470 | #3a2d42 / #d9c1e6 |
+| sand | #f3ead3 / #6b4e12 | #3f3626 / #e9d7a8 |
+| rose | #f6dee3 / #8a2341 | #45292f / #f0b9c5 |
+| teal | #d9eeec / #1d5c57 | #233d3b / #abddd8 |
+| slate | #e4e6ea / #3b4252 | #33363c / #cdd2db |

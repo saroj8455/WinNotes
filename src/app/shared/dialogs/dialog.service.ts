@@ -3,6 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { AlertDialogComponent, type AlertDialogData } from './alert-dialog.component';
 import { ConfirmDialogComponent, type ConfirmDialogData } from './confirm-dialog.component';
+import { PromptDialogComponent, type PromptDialogData } from './prompt-dialog.component';
 
 const PANEL = 'wn-dialog-panel';
 
@@ -10,6 +11,7 @@ const PANEL = 'wn-dialog-panel';
  * The only way the app shows messages and confirmations.
  * - success/error/info → AlertDialog (single OK button, role="alertdialog")
  * - confirm → ConfirmDialog (resolves true/false)
+ * - prompt → PromptDialog (one text field; resolves text or null)
  */
 @Injectable({ providedIn: 'root' })
 export class DialogService {
@@ -38,6 +40,20 @@ export class DialogService {
       restoreFocus: true,
     });
     await firstValueFrom(ref.afterClosed());
+  }
+
+  /** Text input dialog. Resolves the trimmed text, or null when cancelled. */
+  async prompt(data: PromptDialogData): Promise<string | null> {
+    const ref = this.dialog.open(PromptDialogComponent, {
+      data,
+      width: '440px',
+      maxWidth: '92vw',
+      panelClass: PANEL,
+      role: 'dialog',
+      autoFocus: '.wn-prompt-input',
+      restoreFocus: true,
+    });
+    return (await firstValueFrom(ref.afterClosed())) ?? null;
   }
 
   async confirm(data: ConfirmDialogData): Promise<boolean> {

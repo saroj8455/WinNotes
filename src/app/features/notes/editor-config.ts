@@ -54,6 +54,7 @@ export const CODE_LANGUAGES = [
   { text: 'Go', value: 'go' },
   { text: 'Rust', value: 'rust' },
   { text: 'YAML', value: 'yaml' },
+  { text: 'Dockerfile', value: 'docker' },
   { text: 'Markdown', value: 'markdown' },
 ];
 

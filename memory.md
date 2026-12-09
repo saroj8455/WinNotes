@@ -3,7 +3,7 @@
 > Living notes for humans and AI agents. **Update at the end of every working session.**
 > Keep it short: state, decisions in flight, next steps. Long-form goes to `docs/`.
 
-_Last updated: 2026-12-09 (v0.2.0)_
+_Last updated: 2026-12-09 (v0.3.0)_
 
 ## Current state
 - ✅ v0.1.0 scaffold: Angular 17 + Material + Bootstrap grid/utilities + Electron 45 + `node:sqlite`. Pushed to GitHub.
@@ -15,14 +15,21 @@ _Last updated: 2026-12-09 (v0.2.0)_
   5. Code highlighting: TinyMCE `codesample` + Prism (18 languages).
   6. Editor: **TinyMCE 8 self-hosted, GPL** (`license_key: 'gpl'`), offline.
   7. Close confirmation (Yes/No) via main↔renderer handshake; warns about unsaved changes.
-- ✅ DB schema **v2** (`content` = HTML, `content_text` = plain text). Migration tested on a real v1 DB copy.
-- ✅ Tests: 7 unit tests pass; `npm run e2e` (17 checks, real Electron, isolated profile) passes.
+- ✅ v0.3.0 (owner request: categories, seed, 100+ notes):
+  - Categories (one per note), searchable sidebar with counts, create/rename/delete, picker with inline create.
+  - Seed: 22 notes / 9 categories once per DB (`app_meta seed.v1`), also into existing DBs.
+  - 100+ notes: summaries-only list, CDK virtual scroll, Automatic/Cards/Compact view, compact rows with Material tooltip.
+  - Fixed: ruled lines ended early; blank page on window reload (`baseHref ./index.html`); prompt form native submit.
+- ✅ DB schema **v3** (categories, `notes.category_id`, `app_meta`).
+- ✅ Tests: 11 unit tests pass; `npm run e2e` (42 checks incl. 150+ notes, real Electron, isolated profile) passes.
 - ✅ Fixed v0.1 bug: packaged build had **no global CSS** (CSP blocked Angular's critical-CSS `onload`) → ADR-007.
 
 ## Key decisions (details in docs/decisions.md)
 - ADR-002 `node:sqlite` (no native modules) · ADR-003 Bootstrap grid+utilities only · ADR-004 hash routing + `./`
 - ADR-007 `inlineCritical: false` (strict CSP) · ADR-008 TinyMCE GPL → project license GPL-2.0-or-later
 - ADR-009 dialogs for every success/error + blocking loader · ADR-010 fonts/assets bundled locally
+- ADR-011 one category per note · ADR-012 seed once per DB · ADR-013 summaries + virtual scroll + auto-compact > 100
+- ADR-004 updated: `baseHref` is `./index.html` (reload fix)
 
 ## Environment facts
 - Windows 11, Node 26.13, npm 9.8. Angular 17 officially wants Node 18/20 → works, may warn.
@@ -36,8 +43,9 @@ _Last updated: 2026-12-09 (v0.2.0)_
 - TinyMCE GPL means the app must stay GPL/open source. OK? (Otherwise: commercial TinyMCE license or switch editor.)
 
 ## Next steps / ideas
-- [ ] Owner to review v0.2.0 and give next requirements.
-- [ ] Optional: auto-save, tags, export/import (HTML/Markdown/PDF), DB backup (`VACUUM INTO`), note colours.
+- [ ] Owner to review v0.3.0 and give next requirements.
+- [ ] Optional: multiple tags per note, category colour picker in the UI, drag a note onto a category.
+- [ ] Optional: auto-save, export/import (HTML/Markdown/PDF), DB backup (`VACUUM INTO`), note colours.
 - [ ] Optional: auto-update (electron-updater), code signing.
 
 ## Gotchas learned
@@ -51,3 +59,7 @@ _Last updated: 2026-12-09 (v0.2.0)_
 - electron-builder `EBUSY` on `release/` = an earlier build (7za/NSIS) still running or the app is open.
 - Preload is sandboxed: runtime imports from `shared/` break at runtime (compile fine!). Types only.
 - Electron e2e: closing the window quits the app → harness blocks `will-quit` until the report is printed.
+- **Hash routing + `<base href="./">` breaks reloads** (URL loses `index.html`) → `baseHref: ./index.html`.
+- A `<form (ngSubmit)>` without `[formGroup]`/ngForm does a native submit → page reload (blank app).
+- CDK virtual scroll's content wrapper grows to the widest row → pin `width: 100%` (global, in styles.scss).
+- In e2e, Electron logs rejected IPC calls as console errors → whitelist provoked ones in `EXPECTED_ERRORS`.

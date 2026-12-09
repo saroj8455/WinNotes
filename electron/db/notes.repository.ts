@@ -1,64 +1,88 @@
-import type { Note, NoteCreate, NoteUpdate } from '../../shared/contracts';
+import type { Note, NoteCreate, NoteQuery, NoteSummary, NoteUpdate } from '../../shared/contracts';
 import { getDb } from './database';
 import { htmlToText, makeExcerpt } from './html-text';
 
 interface NoteRow {
   id: number;
   title: string;
-  content: string;
+  content?: string;
   content_text: string;
   pinned: number;
+  category_id: number | null;
   created_at: string;
   updated_at: string;
 }
 
-const toNote = (r: NoteRow): Note => ({
+const toSummary = (r: NoteRow): NoteSummary => ({
   id: r.id,
   title: r.title,
-  content: r.content,
   excerpt: makeExcerpt(r.content_text),
   pinned: !!r.pinned,
+  categoryId: r.category_id ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
 
-const ORDER = 'ORDER BY pinned DESC, updated_at DESC';
+const toNote = (r: NoteRow): Note => ({ ...toSummary(r), content: r.content ?? '' });
+
+const ORDER = 'ORDER BY n.pinned DESC, n.updated_at DESC';
+/** List columns: no HTML, and only the start of the text (enough for the excerpt). */
+const SUMMARY_COLUMNS = `n.id, n.title, substr(n.content_text, 1, 400) AS content_text, n.pinned,
+  n.category_id, n.created_at, n.updated_at`;
+
+function assertCategory(categoryId: number | null | undefined): void {
+  if (categoryId === undefined || categoryId === null) return;
+  const exists = getDb().prepare('SELECT 1 FROM categories WHERE id = ?').get(categoryId);
+  if (!exists) throw new Error('The selected category no longer exists');
+}
 
 export const NotesRepository = {
-  /** Search matches the title and the plain-text copy (not HTML tags). */
-  list(search?: string): Note[] {
-    const db = getDb();
-    const term = search?.trim();
-    const rows = term
-      ? db
-          .prepare(`SELECT * FROM notes WHERE title LIKE ? OR content_text LIKE ? ${ORDER}`)
-          .all(`%${term}%`, `%${term}%`)
-      : db.prepare(`SELECT * FROM notes ${ORDER}`).all();
-    return (rows as unknown as NoteRow[]).map(toNote);
+  /** Summaries only. Search matches title, plain text and category name. */
+  list(query: NoteQuery = {}): NoteSummary[] {
+    const where: string[] = [];
+    const params: (string | number)[] = [];
+
+    if (query.categoryId === null) where.push('n.category_id IS NULL');
+    else if (typeof query.categoryId === 'number') {
+      where.push('n.category_id = ?');
+      params.push(query.categoryId);
+    }
+
+    const term = query.search?.trim();
+    if (term) {
+      const like = `%${term}%`;
+      where.push('(n.title LIKE ? OR n.content_text LIKE ? OR c.name LIKE ?)');
+      params.push(like, like, like);
+    }
+
+    const sql = `SELECT ${SUMMARY_COLUMNS}
+      FROM notes n LEFT JOIN categories c ON c.id = n.category_id
+      ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ${ORDER}`;
+    return (getDb().prepare(sql).all(...params) as unknown as NoteRow[]).map(toSummary);
   },
 
   get(id: number): Note | null {
-    const row = getDb().prepare('SELECT * FROM notes WHERE id = ?').get(id) as unknown as
-      | NoteRow
-      | undefined;
+    const row = getDb().prepare('SELECT * FROM notes WHERE id = ?').get(id) as unknown as NoteRow | undefined;
     return row ? toNote(row) : null;
   },
 
   create(input: NoteCreate): Note {
+    assertCategory(input.categoryId);
     const content = input.content ?? '';
     const result = getDb()
-      .prepare('INSERT INTO notes (title, content, content_text, pinned) VALUES (?, ?, ?, ?)')
-      .run(input.title.trim(), content, htmlToText(content), input.pinned ? 1 : 0);
+      .prepare('INSERT INTO notes (title, content, content_text, pinned, category_id) VALUES (?, ?, ?, ?, ?)')
+      .run(input.title.trim(), content, htmlToText(content), input.pinned ? 1 : 0, input.categoryId ?? null);
     return this.get(Number(result.lastInsertRowid))!;
   },
 
   update(input: NoteUpdate): Note {
     const existing = this.get(input.id);
-    if (!existing) throw new Error(`Note ${input.id} not found`);
+    if (!existing) throw new Error('This note no longer exists');
+    assertCategory(input.categoryId);
     const content = input.content ?? existing.content;
     getDb()
       .prepare(
-        `UPDATE notes SET title = ?, content = ?, content_text = ?, pinned = ?,
+        `UPDATE notes SET title = ?, content = ?, content_text = ?, pinned = ?, category_id = ?,
            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
          WHERE id = ?`,
       )
@@ -67,6 +91,7 @@ export const NotesRepository = {
         content,
         htmlToText(content),
         (input.pinned ?? existing.pinned) ? 1 : 0,
+        input.categoryId === undefined ? existing.categoryId : input.categoryId,
         input.id,
       );
     return this.get(input.id)!;

@@ -58,7 +58,7 @@ Component ─> UiActionService.run ─> Store ─> ElectronApiService ─> windo
 - ✅ Add e2e steps for new user flows. ✅ Recheck contrast for new colours.
 - ❌ No full Bootstrap CSS/JS, no jQuery. ❌ No CDN assets (fonts, scripts, editor). ❌ No native npm modules.
 - ❌ No inline scripts or handlers (CSP). Don't re-enable `inlineCritical`.
-- ❌ Don't switch to path routing or change `baseHref` from `./`. ❌ Don't commit `release/`, `dist*/`, `*.db`.
+- ❌ Don't switch to path routing or change `baseHref` from `./index.html`. ❌ Don't commit `release/`, `dist*/`, `*.db`.
 - ❌ Don't upgrade Angular/Electron/TinyMCE majors unless asked.
 
 ## 7. Definition of done

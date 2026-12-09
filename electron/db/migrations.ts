@@ -24,6 +24,21 @@ const MIGRATIONS: string[] = [
   ALTER TABLE notes ADD COLUMN content_text TEXT NOT NULL DEFAULT '';
   UPDATE notes SET content_text = content;
   `,
+  // v3 — categories (deleting a category leaves its notes uncategorized) + key/value app metadata.
+  `
+  CREATE TABLE IF NOT EXISTS categories (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT    NOT NULL COLLATE NOCASE UNIQUE,
+    color      TEXT    NOT NULL DEFAULT 'clay',
+    created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  ALTER TABLE notes ADD COLUMN category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL;
+  CREATE INDEX IF NOT EXISTS idx_notes_category ON notes(category_id);
+  CREATE TABLE IF NOT EXISTS app_meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  `,
 ];
 
 export function runMigrations(db: DatabaseSync): void {

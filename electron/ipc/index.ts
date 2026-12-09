@@ -50,6 +50,7 @@ export function registerIpcHandlers(hooks: IpcHooks): void {
   handle('app:confirm-close', () => hooks.confirmClose());
 
   handle('notes:list', (_e, query?: NoteQuery) => NotesRepository.list(toQuery(query)));
+  handle('notes:stats', () => NotesRepository.stats());
   handle('notes:get', (_e, id: number) => {
     assertId(id);
     return NotesRepository.get(id);

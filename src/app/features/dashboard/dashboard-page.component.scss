@@ -1,0 +1,254 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--wn-desk);
+}
+.overview {
+  max-width: 1400px;
+}
+.page-title {
+  font-family: var(--wn-font-hand);
+  font-size: 48px;
+  line-height: 1.05;
+  font-weight: 700;
+  color: var(--wn-ink);
+}
+
+// ── KPI tiles ──────────────────────────────
+.tile {
+  position: relative;
+  padding: 18px 18px 16px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tile-icon {
+  color: var(--wn-accent);
+  margin-bottom: 4px;
+}
+.tile-label {
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--wn-ink-muted);
+  margin: 0;
+}
+.tile-value {
+  font-family: var(--wn-font-ui);
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 600;
+  color: var(--wn-ink);
+  margin: 0;
+}
+.tile-sub {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--wn-ink-muted);
+  margin: 2px 0 0;
+}
+.hero {
+  padding: 26px 24px 20px 28px;
+  .tile-label {
+    font-size: 15px;
+  }
+}
+// dataviz: one hero figure per view, same sans as everything else, ≥ 48px
+.hero-value {
+  font-family: var(--wn-font-ui);
+  font-size: 64px;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--wn-ink);
+  margin: 4px 0 8px;
+}
+.delta {
+  line-height: 1.4;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--wn-ink);
+  .mat-icon {
+    flex-shrink: 0;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--wn-ink-muted);
+  }
+  // Direction is carried by the icon + words; colour only reinforces it.
+  &.up .mat-icon {
+    color: var(--wn-success);
+  }
+  &.down .mat-icon {
+    color: var(--wn-danger);
+  }
+}
+
+// ── Panels ─────────────────────────────────
+.card-panel {
+  padding: 18px 20px 16px;
+  border-radius: 6px;
+  min-width: 0;
+}
+.panel-head {
+  margin-bottom: 10px;
+}
+.panel-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--wn-ink);
+  margin: 0;
+}
+.panel-sub {
+  font-size: 13px;
+  color: var(--wn-ink-muted);
+  margin: 2px 0 0;
+}
+.table-toggle {
+  flex-shrink: 0;
+}
+
+// ── Tables (chart alternatives) ────────────
+.table-wrap {
+  max-height: 320px;
+  overflow: auto;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  th,
+  td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--wn-chart-grid);
+    text-align: left;
+    color: var(--wn-ink);
+  }
+  th {
+    position: sticky;
+    top: 0;
+    background: var(--wn-paper);
+    font-weight: 600;
+    color: var(--wn-ink-muted);
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ── Recently edited ────────────────────────
+.recent {
+  list-style: none;
+}
+.recent-item {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--wn-ink);
+  &:hover {
+    background: var(--wn-accent-soft);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--wn-focus);
+    outline-offset: -2px;
+  }
+}
+.recent-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.recent-title {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-meta {
+  font-size: 13px;
+  color: var(--wn-ink-muted);
+}
+.recent-pin {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--wn-accent);
+  transform: rotate(30deg);
+}
+
+// ── Ranked bars (one hue, largest first) ───
+.bars {
+  list-style: none;
+  max-width: 980px;
+}
+.bar-row {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 34px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--wn-ink);
+  &:hover {
+    background: var(--wn-accent-soft);
+    .bar {
+      background: var(--wn-chart-mark-hover);
+    }
+  }
+  &:focus-visible {
+    outline: 3px solid var(--wn-focus);
+    outline-offset: -2px;
+  }
+}
+.bar-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14px;
+}
+.bar-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+// dataviz: thin bar (≤ 24px), 4px rounded data end, square at the baseline
+.bar {
+  display: block;
+  height: 14px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--wn-chart-mark);
+  transition: background 0.12s ease;
+}
+.bar-value {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--wn-ink);
+}

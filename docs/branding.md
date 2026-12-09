@@ -88,3 +88,13 @@ All chip text pairs are ≥ 6.0:1 and category text on paper ≥ 7.3:1 (WCAG AA 
 | rose | #f6dee3 / #8a2341 | #45292f / #f0b9c5 |
 | teal | #d9eeec / #1d5c57 | #233d3b / #abddd8 |
 | slate | #e4e6ea / #3b4252 | #33363c / #cdd2db |
+
+## Chart colours
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--wn-chart-mark` | `#a64d2a` | `#d9784f` | bars/columns |
+| `--wn-chart-mark-hover` | `#7f3a1f` | `#e59e7e` | hovered mark |
+| `--wn-chart-grid` | `#e9e4d8` | `#3a3834` | gridlines, table rules |
+
+Both mark colours pass the dataviz palette checks (lightness band, chroma floor, ≥ 3:1 vs paper).
+The dark text accent `#e59e7e` is **not** used for marks: it fails the band and chroma checks (too light and greyish).

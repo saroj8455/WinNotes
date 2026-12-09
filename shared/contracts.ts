@@ -91,6 +91,43 @@ export interface AppInfo {
 }
 
 /** Request/response channels (renderer -> main, ipcRenderer.invoke). */
+/** Notes created on one local calendar day. `date` is YYYY-MM-DD in the user's time zone. */
+export interface DayCount {
+  date: string;
+  count: number;
+}
+
+/** One row of "notes by category". `id`/`color` are null for Uncategorized. */
+export interface CategoryCount {
+  id: number | null;
+  name: string;
+  color: CategoryColor | null;
+  count: number;
+}
+
+/** Overview dashboard data. */
+export interface NoteStats {
+  total: number;
+  pinned: number;
+  /** Notes containing at least one code block. */
+  withCode: number;
+  /** Words across all notes (plain text). */
+  words: number;
+  categories: number;
+  uncategorized: number;
+  createdLast7: number;
+  /** Created 8–14 days ago (baseline for the weekly change). */
+  createdPrev7: number;
+  editedLast7: number;
+  /** Oldest -> newest, one entry per day (zero-filled). */
+  createdByDay: DayCount[];
+  /** Largest first; every category, plus Uncategorized when it has notes. */
+  byCategory: CategoryCount[];
+  /** Most recently edited notes. */
+  recent: NoteSummary[];
+  generatedAt: string;
+}
+
 export type IpcChannel =
   | 'app:info'
   | 'app:confirm-close'
@@ -99,6 +136,7 @@ export type IpcChannel =
   | 'notes:create'
   | 'notes:update'
   | 'notes:delete'
+  | 'notes:stats'
   | 'categories:list'
   | 'categories:create'
   | 'categories:update'
@@ -122,6 +160,8 @@ export interface WinNotesApi {
     create(input: NoteCreate): Promise<Note>;
     update(input: NoteUpdate): Promise<Note>;
     delete(id: number): Promise<boolean>;
+    /** Aggregates for the Overview dashboard (computed by shared/stats.ts). */
+    stats(): Promise<NoteStats>;
   };
   categories: {
     list(): Promise<CategoryOverview>;

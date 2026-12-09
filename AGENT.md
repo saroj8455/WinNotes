@@ -54,7 +54,7 @@ Component ─> UiActionService.run ─> Store ─> ElectronApiService ─> windo
   `content` is HTML, `content_text` is plain text.
 
 ## 6. Do / Don't
-- ✅ Append migrations. ✅ Keep `shared/contracts.ts` types-only. ✅ Update the browser mock when adding API.
+- ✅ Append migrations. ✅ Keep `shared/contracts.ts` types-only (`shared/stats.ts` is pure runtime code: never import it from the preload). ✅ Update the browser mock when adding API.
 - ✅ Add e2e steps for new user flows. ✅ Recheck contrast for new colours.
 - ❌ No full Bootstrap CSS/JS, no jQuery. ❌ No CDN assets (fonts, scripts, editor). ❌ No native npm modules.
 - ❌ No inline scripts or handlers (CSP). Don't re-enable `inlineCritical`.

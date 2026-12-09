@@ -106,3 +106,15 @@ The list uses `cdk-virtual-scroll-viewport` with fixed row heights (cards 156px,
 `notes-page.component.ts` and `.scss`). View preference (Automatic / Cards / Compact) is stored in localStorage;
 Automatic turns compact above **100** notes. Compact rows show details in a `matTooltip` (`wn-note-tooltip`, multi-line).
 Card tilt uses index parity (not `:nth-child`, which breaks with recycled DOM).
+
+## ADR-014: Overview dashboard with hand-made SVG charts
+**Context:** Owner asked for a landing dashboard with KPIs and charts.
+**Decision:** Overview is the default route. Data comes from one `notes:stats` call; aggregation is a pure function in
+`shared/stats.ts` (shared by main, browser mock and unit tests; never imported by the preload). Charts are two small
+components (column chart in SVG, ranked bars in HTML) instead of a chart library: tiny bundle, strict CSP, styled by
+our tokens, full control over accessibility (table view, value-first tooltips, labelled rows).
+Chart forms follow the dataviz rules: one hero number; single-series columns in one hue (no legend); ranked bars
+largest first in one hue (category identity shown by the existing colour dot, not the bar colour); hairline grid;
+≤ 24px bars with 4px rounded ends; y-axis reaches at least 4; non-zero columns at least 2px tall.
+**Why not Chart.js / ngx-charts:** extra 60–200 KB, canvas output is harder to theme and to make accessible, and two
+simple charts don't need it. Revisit if we add many chart types.

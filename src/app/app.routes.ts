@@ -6,7 +6,13 @@ export const routes: Routes = [
     path: '',
     component: ShellComponent,
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'notes' },
+      { path: '', pathMatch: 'full', redirectTo: 'overview' },
+      {
+        path: 'overview',
+        title: 'Overview · WinNotes',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard-page.component').then((m) => m.DashboardPageComponent),
+      },
       {
         path: 'notes',
         title: 'Notes · WinNotes',

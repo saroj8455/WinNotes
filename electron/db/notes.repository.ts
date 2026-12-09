@@ -1,4 +1,5 @@
-import type { Note, NoteCreate, NoteQuery, NoteSummary, NoteUpdate } from '../../shared/contracts';
+import type { Note, NoteCreate, NoteQuery, NoteStats, NoteSummary, NoteUpdate } from '../../shared/contracts';
+import { computeStats, type StatsCategory } from '../../shared/stats';
 import { getDb } from './database';
 import { htmlToText, makeExcerpt } from './html-text';
 
@@ -37,6 +38,34 @@ function assertCategory(categoryId: number | null | undefined): void {
 }
 
 export const NotesRepository = {
+  /** Overview dashboard aggregates. Reads plain text only (plus a code-block flag), never the HTML. */
+  stats(): NoteStats {
+    const db = getDb();
+    const rows = db
+      .prepare(
+        `SELECT id, title, content_text, pinned, category_id, created_at, updated_at,
+                instr(content, '<pre') > 0 AS has_code
+         FROM notes`,
+      )
+      .all() as unknown as (NoteRow & { has_code: number })[];
+    const categories = db
+      .prepare('SELECT id, name, color FROM categories ORDER BY name COLLATE NOCASE')
+      .all() as unknown as StatsCategory[];
+    return computeStats(
+      rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        text: r.content_text,
+        hasCode: !!r.has_code,
+        pinned: !!r.pinned,
+        categoryId: r.category_id ?? null,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      })),
+      categories,
+    );
+  },
+
   /** Summaries only. Search matches title, plain text and category name. */
   list(query: NoteQuery = {}): NoteSummary[] {
     const where: string[] = [];

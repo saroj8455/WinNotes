@@ -28,6 +28,7 @@ const api: WinNotesApi = {
     create: (input) => invoke('notes:create', input),
     update: (input) => invoke('notes:update', input),
     delete: (id) => invoke('notes:delete', id),
+    stats: () => invoke('notes:stats'),
   },
   categories: {
     list: () => invoke('categories:list'),

@@ -57,6 +57,7 @@ WinNotes/
 │  ├─ ipc/index.ts
 │  └─ db/ database.ts · migrations.ts · notes.repository.ts · html-text.ts
 ├─ shared/contracts.ts       types shared by all processes (types only!)
+├─ shared/stats.ts          pure stats aggregation (main + browser mock + tests; NOT the preload)
 ├─ src/
 │  ├─ index.html             CSP, body classes
 │  ├─ styles.scss            entry: imports src/styles/* (tokens, theme, paper, tinymce)
@@ -72,7 +73,7 @@ WinNotes/
 │     ├─ shared/components/  paperclip, app-logo, loading-overlay
 │     ├─ shared/dialogs/     alert-dialog, confirm-dialog, DialogService
 │     ├─ layout/shell/       branded header + sidenav
-│     └─ features/           notes/ (page + editor-config.ts), settings/
+│     └─ features/           dashboard/ (Overview, landing page), notes/ (page + editor-config.ts), settings/
 ├─ tools/e2e/                end-to-end smoke test (npm run e2e)
 ├─ docs/
 ├─ build/                    electron-builder resources (icon.png = app icon)

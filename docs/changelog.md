@@ -2,6 +2,25 @@
 
 Format: newest first. Use the `package.json` version.
 
+## 0.4.0 — 2026-12-09
+### Added
+- **Overview dashboard** (new landing page, sidebar "Overview"):
+  - KPI row: **Total notes** (hero figure, with notes created in the last 7 days vs the 7 days before),
+    Edited in 7 days, Words written (≈ per note), Notes with code, Categories in use.
+  - **Notes created per day** (last 30 days): column chart with hover tooltips (value first, then the day)
+    and a **Show table** view.
+  - **Notes by category**: ranked bars, largest first, value at the bar end; a row opens the Notes page filtered to it.
+    Also has a table view.
+  - **Recently edited** list (opens the note), **New note** and **Refresh** buttons.
+- IPC `notes:stats` returns `NoteStats`, aggregated in the main process by `shared/stats.ts` (a pure function shared
+  with the browser mock and unit tests). The list query is untouched.
+- Charts are small SVG/HTML components (no chart library; CSP-safe). Chart colours are new tokens
+  `--wn-chart-mark`, `--wn-chart-mark-hover`, `--wn-chart-grid`, checked with the dataviz palette validator
+  (light `#a64d2a`, dark `#d9784f`).
+- Sample notes on a **fresh** database get sample dates spread over the last ~6 weeks, so the activity chart has history.
+- Tests: 9 more unit tests (stats aggregation, ticks, number/day formatting); e2e adds Overview checks
+  (KPIs, 30 day slots, ranked bars, tooltip, table view, bar → filtered notes, 150+ notes, dark theme).
+
 ## 0.3.0 — 2026-12-09
 ### Added
 - **Categories:** each note can have one category (Docker, VPS, DevOps, AWS, Collection Framework, Java,

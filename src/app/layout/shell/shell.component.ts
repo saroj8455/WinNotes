@@ -44,6 +44,7 @@ export class ShellComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly navItems = [
+    { path: '/overview', label: 'Overview', icon: 'insights' },
     { path: '/notes', label: 'Notes', icon: 'sticky_note_2' },
     { path: '/settings', label: 'Settings', icon: 'settings' },
   ];

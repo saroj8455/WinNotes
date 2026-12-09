@@ -352,6 +352,20 @@ List<String> upper = names.stream().map(String::toUpperCase).toList();`),
   },
 ];
 
+/**
+ * Sample notes get sample dates spread over the last ~6 weeks (deterministic, by position),
+ * so the Overview dashboard shows a realistic history on a fresh install. Every 3rd note
+ * was "edited" a few days after it was created. Dates never lie in the future.
+ */
+function sampleDates(i: number, now: number): { created: string; updated: string } {
+  const DAY = 86_400_000;
+  const total = SEED_NOTES.length;
+  const daysAgo = Math.round(((total - 1 - i) * 40) / (total - 1)); // 40 … 0
+  const created = now - daysAgo * DAY - ((i * 37) % 9) * 3_600_000; // vary the hour a little
+  const edited = i % 3 === 0 ? Math.min(now, created + (1 + (i % 4)) * DAY) : created;
+  return { created: new Date(created).toISOString(), updated: new Date(edited).toISOString() };
+}
+
 export function runSeed(db: DatabaseSync): void {
   const done = db.prepare('SELECT value FROM app_meta WHERE key = ?').get(SEED_KEY);
   if (done) return;
@@ -363,12 +377,15 @@ export function runSeed(db: DatabaseSync): void {
 
     const idOf = db.prepare('SELECT id FROM categories WHERE name = ?');
     const insertNote = db.prepare(
-      'INSERT INTO notes (title, content, content_text, pinned, category_id) VALUES (?, ?, ?, ?, ?)',
+      `INSERT INTO notes (title, content, content_text, pinned, category_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     );
-    for (const n of SEED_NOTES) {
+    const now = Date.now();
+    SEED_NOTES.forEach((n, i) => {
       const cat = idOf.get(n.category) as { id: number } | undefined;
-      insertNote.run(n.title, n.html, htmlToText(n.html), n.pinned ? 1 : 0, cat?.id ?? null);
-    }
+      const { created, updated } = sampleDates(i, now);
+      insertNote.run(n.title, n.html, htmlToText(n.html), n.pinned ? 1 : 0, cat?.id ?? null, created, updated);
+    });
     db.prepare('INSERT INTO app_meta (key, value) VALUES (?, ?)').run(SEED_KEY, new Date().toISOString());
     db.exec('COMMIT');
   } catch (err) {

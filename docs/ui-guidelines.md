@@ -65,3 +65,16 @@ Error titles use the form "Couldn't …". Button labels are verbs ("Delete", "Di
 - Views: Automatic (compact above 100 notes) / Paper cards / Compact. Compact rows show a multi-line
   `matTooltip` with `matTooltipClass="wn-note-tooltip"` (keeps line breaks).
 - Don't use `:nth-child` styling inside the viewport (DOM nodes are recycled); use the index from `*cdkVirtualFor`.
+
+## Overview dashboard & charts
+- Route `/overview` is the landing page. It loads `notes:stats` once per visit (blocking loader) and has a Refresh button.
+- Chart components: `shared/components/charts/` (`ColumnChartComponent`, helpers in `chart-utils.ts`).
+  Ranked bars are plain HTML in the dashboard template.
+- Rules (from the dataviz method):
+  - Pick the form first: a single number is a **stat tile**, not a chart. Exactly **one hero figure** per view (Inter, ≥ 48px).
+  - One series = one hue (`--wn-chart-mark`), **no legend**; the title says what is plotted.
+  - Bars/columns ≤ 24px thick, 4px rounded data end, square at the baseline; hairline, solid, recessive gridlines.
+  - Label selectively (max column, bar ends), never every point. Text uses ink tokens, never the mark colour.
+  - Every chart has a hover tooltip (value first) **and** a "Show table" view, so no value depends on hovering.
+  - Never a dual axis. Never a pie/donut: use ranked bars.
+  - New chart colours: run the dataviz validator against `--wn-paper` in light **and** dark and add tokens.

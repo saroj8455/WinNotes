@@ -13,6 +13,7 @@ The single source of truth is `shared/contracts.ts`.
 | `notes:create` | `notes.create(input)` | `NoteCreate` | `Note` (throws if title is empty or longer than 200) |
 | `notes:update` | `notes.update(input)` | `NoteUpdate` (partial + id) | `Note` |
 | `notes:delete` | `notes.delete(id)` | `number` | `boolean` |
+| `notes:stats` | `notes.stats()` | none | `NoteStats` (Overview dashboard: totals, 7-day counts, words, notes with code, 30 zero-filled days of created counts, notes by category, 5 recently edited) |
 | `categories:list` | `categories.list()` | none | `CategoryOverview {categories (with noteCount), total, uncategorized}` |
 | `categories:create` | `categories.create(input)` | `CategoryCreate {name, color?}` | `Category` (throws on duplicate name, case-insensitive) |
 | `categories:update` | `categories.update(input)` | `CategoryUpdate {id, name?, color?}` | `Category` |

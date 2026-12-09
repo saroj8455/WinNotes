@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import type { Category, CategoryColor, Note, NoteSummary, WinNotesApi } from '@shared/contracts';
+import { computeStats } from '@shared/stats';
 
 /**
  * Single entry point to the Electron bridge (`window.api`).
@@ -105,6 +106,20 @@ function createBrowserMock(): WinNotesApi {
         saveNotes(all.filter((n) => n.id !== id));
         return all.some((n) => n.id === id);
       },
+      stats: async () =>
+        computeStats(
+          loadNotes().map((n) => ({
+            id: n.id,
+            title: n.title,
+            text: toText(n.content),
+            hasCode: n.content.includes('<pre'),
+            pinned: n.pinned,
+            categoryId: n.categoryId,
+            createdAt: n.createdAt,
+            updatedAt: n.updatedAt,
+          })),
+          loadCats().map(({ id, name, color }) => ({ id, name, color })),
+        ),
     },
     categories: {
       list: async () => {

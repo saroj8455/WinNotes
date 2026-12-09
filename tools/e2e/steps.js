@@ -54,9 +54,53 @@ const state = `(() => {
     styled: getComputedStyle(document.body).fontFamily.startsWith('Inter'),
   };
 })()`;
+const dash = `(() => ({
+  url: location.hash,
+  hero: Number((document.querySelector('.hero-value')?.textContent ?? '').replace(/[^0-9]/g, '') || -1),
+  kpis: [...document.querySelectorAll('[data-kpi]')].map(e => e.getAttribute('data-kpi')),
+  columns: document.querySelectorAll('[data-chart=activity] path.mark').length,
+  slots: document.querySelectorAll('[data-chart=activity] rect.hit').length,
+  bars: [...document.querySelectorAll('[data-chart=categories] .bar-row')].map(b => b.querySelector('.bar-name-text').textContent.trim() + ':' + b.querySelector('.bar-value').textContent.trim()),
+  recent: document.querySelectorAll('.recent-item').length,
+  tableRows: document.querySelectorAll('[data-chart=activity] tbody tr').length,
+  tooltip: document.querySelector('.wn-note-tooltip')?.innerText ?? null,
+}))()`;
 const catNames = (s) => Object.keys(s.catCounts).filter((n) => n !== 'All notes' && n !== 'Uncategorized' && !n.startsWith('Create '));
 
 module.exports = [
+  // ── Overview dashboard (landing page) ────────────────
+  {
+    name: 'lands on Overview with KPIs, activity columns, category bars, recent notes',
+    js: dash,
+    expect: (d) =>
+      d.url === '#/overview' && d.hero === SEED_NOTES && d.kpis.length === 5 && d.slots === 30 &&
+      d.columns >= 10 && d.bars.length === SEED_CATEGORIES && d.recent === 5,
+    shot: '00-overview',
+  },
+  {
+    name: 'category bars are ranked largest first',
+    js: dash,
+    expect: (d) => d.bars.map((b) => Number(b.split(':').pop())).every((v, i, a) => i === 0 || a[i - 1] >= v),
+  },
+  { name: 'scroll to the category bars', js: `(() => { document.querySelector('app-dashboard-page').scrollTop = 99999; return true; })()`, wait: 400, shot: '00c-overview-categories' },
+  { name: 'scroll back up', js: `(() => { document.querySelector('app-dashboard-page').scrollTop = 0; return true; })()`, wait: 300 },
+  {
+    name: 'hover a column',
+    js: `(() => { const r = [...document.querySelectorAll('[data-chart=activity] rect.hit')].pop(); r.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true })); return true; })()`,
+    wait: 900,
+  },
+  { name: 'column tooltip: value first, then the day', js: dash, expect: (d) => /^\d+ notes? created\n/.test(d.tooltip ?? ''), shot: '00b-overview-tooltip' },
+  {
+    name: 'table view lists every day',
+    js: `(() => { [...document.querySelectorAll('[data-chart=activity] rect.hit')].pop().dispatchEvent(new MouseEvent('mouseleave', { bubbles: true })); document.querySelector('[data-chart=activity] .table-toggle').click(); return true; })()`,
+    wait: 500,
+  },
+  { name: '30 table rows', js: dash, expect: (d) => d.tableRows === 30 },
+  { name: 'back to chart', js: click('[data-chart=activity] .table-toggle'), wait: 400 },
+  { name: 'category bar opens filtered notes', js: clickText('[data-chart=categories] .bar-row', 'Java'), wait: 1500 },
+  { name: 'Notes page filtered to Java', js: state, expect: (s) => s.label === 'Java' && s.total >= 2 && s.chips.every((c) => c === 'Java') },
+  { name: 'All notes', js: clickText('.cat-item', 'All notes'), wait: 1500 },
+
   // ── Seed + categories sidebar ─────────────────────────
   {
     name: `seeded: ${SEED_NOTES} notes, ${SEED_CATEGORIES} categories, paper cards view`,
@@ -66,7 +110,7 @@ module.exports = [
       catNames(s).length === SEED_CATEGORIES && s.view === 'cards' && s.chips.length > 0,
     shot: '01-seeded',
   },
-  { name: 'filter by Docker', js: clickText('.cat-item', 'Docker'), wait: 900 },
+  { name: 'filter by Docker', js: clickText('.cat-item', 'Docker'), wait: 1500 },
   {
     name: 'only Docker notes listed',
     js: state,
@@ -218,6 +262,12 @@ module.exports = [
   { name: 'cards view, still virtualised', js: state, wait: 100, expect: (s) => s.view === 'cards' && s.viewportItems < 25, shot: '12-cards-large' },
   { name: 'back to automatic', js: click('mat-button-toggle[value=auto] button'), wait: 900 },
   { name: 'compact again', js: state, wait: 100, expect: (s) => s.view === 'compact' },
+
+  { name: 'open Overview with 150+ notes', js: clickText('a.mat-mdc-list-item', 'Overview'), wait: 1800 },
+  { name: 'Overview counts the bulk notes', js: dash, expect: (d) => d.hero === SEED_NOTES + 1 + BULK && d.columns >= 10, shot: '12b-overview-large' },
+  { name: 'Overview in dark theme', js: click('.app-header button:last-of-type'), wait: 2500, shot: '12c-overview-dark' },
+  { name: 'light theme again', js: click('.app-header button:last-of-type'), wait: 2000 },
+  { name: 'back to Notes', js: clickText('a.mat-mdc-list-item', 'Notes'), wait: 1500 },
 
   // ── Delete a note ─────────────────────────────────────
   { name: 'find the note', js: typeInto('.search-field input', 'Deploy checklist'), wait: 1000 },

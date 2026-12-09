@@ -36,19 +36,21 @@ electron/            Main process (Node). CommonJS, compiled by tsconfig.electro
   db/*.repository.ts SQL lives ONLY here
   db/html-text.ts    HTML -> plain text (search + excerpts)
 shared/contracts.ts  TYPES ONLY: IpcChannel, IpcEvent, WinNotesApi, models
+shared/stats.ts      pure Overview aggregation (main + mock + tests; never imported by preload)
 src/styles/          _tokens (CSS vars, light/dark) · _theme (Material) · _paper · _tinymce · _categories
 src/assets/editor/   CSS inside the TinyMCE iframe (lined paper)
 src/app/core/        ElectronApiService (bridge + browser mock), NotesStore, CategoriesStore, CategoryActionsService, ThemeService,
                      LoadingService (blocking loader), UiActionService (loader + dialogs), utils/errors
 src/app/shared/      dialogs/ (Alert, Confirm, DialogService) · components/ (paperclip, logo, loading overlay)
 src/app/layout/      Shell (branded header + sidenav)
-src/app/features/    notes/ (page, editor-config.ts) · settings/
+src/app/features/    dashboard/ (Overview = landing page) · notes/ (page, editor-config.ts) · settings/
 tools/e2e/           Electron end-to-end smoke test
 docs/                All project documentation
 ```
 
 ## Rules that bite if ignored
 1. **`shared/contracts.ts` must stay types-only.** The sandboxed preload can't `require` local files.
+   `shared/stats.ts` is the one runtime module in `shared/`: fine for main/renderer, never import it in the preload.
 2. **Renderer never touches Node/SQLite.** Flow: Component → Store → `ElectronApiService` → `window.api` → IPC → repository.
 3. **Every user action uses `UiActionService.run()`** (blocking loader, then a success/error **Material dialog with OK**).
    Confirmations use `DialogService.confirm()` (`danger: true` for destructive). No snackbars, `alert()`, or `confirm()`.
@@ -62,6 +64,7 @@ docs/                All project documentation
 11. **Do not add native modules** (no C++ toolchain; ADR-002).
 12. Angular: standalone, `inject()`, signals, `@if/@for`. No NgModules.
 13. **Notes list is virtual-scrolled with fixed row heights** (`CARD_ROW_PX`/`COMPACT_ROW_PX` = SCSS). Change both together.
+15. **Charts follow docs/ui-guidelines.md → "Overview dashboard & charts"** (dataviz rules, validated `--wn-chart-*` tokens, table view).
 14. **A `<form>` needs `[formGroup]`** (or ngForm); a bare form with `(ngSubmit)` does a native submit and reloads the page.
 
 ## Environment quirks

@@ -3,7 +3,7 @@
 > Living notes for humans and AI agents. **Update at the end of every working session.**
 > Keep it short: state, decisions in flight, next steps. Long-form goes to `docs/`.
 
-_Last updated: 2026-12-09 (v0.3.0)_
+_Last updated: 2026-12-09 (v0.4.0)_
 
 ## Current state
 - ✅ v0.1.0 scaffold: Angular 17 + Material + Bootstrap grid/utilities + Electron 45 + `node:sqlite`. Pushed to GitHub.
@@ -20,8 +20,11 @@ _Last updated: 2026-12-09 (v0.3.0)_
   - Seed: 22 notes / 9 categories once per DB (`app_meta seed.v1`), also into existing DBs.
   - 100+ notes: summaries-only list, CDK virtual scroll, Automatic/Cards/Compact view, compact rows with Material tooltip.
   - Fixed: ruled lines ended early; blank page on window reload (`baseHref ./index.html`); prompt form native submit.
+- ✅ v0.4.0: **Overview dashboard** is the landing page (KPI tiles + hero total, notes-created-per-day columns,
+  ranked notes-by-category bars, recently edited). IPC `notes:stats`, pure aggregation in `shared/stats.ts`.
+  Charts are hand-made SVG/HTML following the dataviz skill; chart tokens validated (dark mark `#d9784f`).
 - ✅ DB schema **v3** (categories, `notes.category_id`, `app_meta`).
-- ✅ Tests: 11 unit tests pass; `npm run e2e` (42 checks incl. 150+ notes, real Electron, isolated profile) passes.
+- ✅ Tests: 20 unit tests pass; `npm run e2e` (48 checks incl. Overview and 150+ notes, real Electron, isolated profile) passes.
 - ✅ Fixed v0.1 bug: packaged build had **no global CSS** (CSP blocked Angular's critical-CSS `onload`) → ADR-007.
 
 ## Key decisions (details in docs/decisions.md)
@@ -29,7 +32,7 @@ _Last updated: 2026-12-09 (v0.3.0)_
 - ADR-007 `inlineCritical: false` (strict CSP) · ADR-008 TinyMCE GPL → project license GPL-2.0-or-later
 - ADR-009 dialogs for every success/error + blocking loader · ADR-010 fonts/assets bundled locally
 - ADR-011 one category per note · ADR-012 seed once per DB · ADR-013 summaries + virtual scroll + auto-compact > 100
-- ADR-004 updated: `baseHref` is `./index.html` (reload fix)
+- ADR-004 updated: `baseHref` is `./index.html` (reload fix) · ADR-014 Overview dashboard with hand-made SVG charts
 
 ## Environment facts
 - Windows 11, Node 26.13, npm 9.8. Angular 17 officially wants Node 18/20 → works, may warn.
@@ -43,7 +46,8 @@ _Last updated: 2026-12-09 (v0.3.0)_
 - TinyMCE GPL means the app must stay GPL/open source. OK? (Otherwise: commercial TinyMCE license or switch editor.)
 
 ## Next steps / ideas
-- [ ] Owner to review v0.3.0 and give next requirements.
+- [ ] Owner to review v0.4.0 and give next requirements.
+- [ ] Optional dashboard ideas: date-range presets (7/30/90 days) scoping all panels, edit history (needs a `note_events` table: `updated_at` only keeps the LAST edit).
 - [ ] Optional: multiple tags per note, category colour picker in the UI, drag a note onto a category.
 - [ ] Optional: auto-save, export/import (HTML/Markdown/PDF), DB backup (`VACUUM INTO`), note colours.
 - [ ] Optional: auto-update (electron-updater), code signing.
@@ -63,3 +67,6 @@ _Last updated: 2026-12-09 (v0.3.0)_
 - A `<form (ngSubmit)>` without `[formGroup]`/ngForm does a native submit → page reload (blank app).
 - CDK virtual scroll's content wrapper grows to the widest row → pin `width: 100%` (global, in styles.scss).
 - In e2e, Electron logs rejected IPC calls as console errors → whitelist provoked ones in `EXPECTED_ERRORS`.
+- `updated_at` only stores the last edit → "edits per day" history is impossible without an events table; the chart plots **created** per day.
+- `new Date('YYYY-MM-DD')` is UTC midnight → shows the previous day west of UTC. Use `parseLocalDay()`.
+- matTooltip works on SVG elements; use a full-height transparent `rect` per column as the hit target.

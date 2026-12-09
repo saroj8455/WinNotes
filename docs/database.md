@@ -70,7 +70,8 @@ CREATE TABLE note_tags (
 `electron/db/seed.ts` runs right after migrations (`database.ts`). If `app_meta` has no `seed.v1` key it inserts
 9 categories and 22 sample notes (Docker, VPS, DevOps, AWS, Collection Framework, Java, Spring Boot, Medium Notes,
 LinkedIn) in one transaction and sets the key. It never runs again for that DB, so deleted samples stay deleted,
-and it never changes existing notes. To re-seed a test DB: `DELETE FROM app_meta WHERE key = 'seed.v1'`.
+and it never changes existing notes. On a fresh database the sample notes get sample dates spread over the
+last ~6 weeks (some "edited" a few days later) so the Overview chart shows a history; they are clearly sample data. To re-seed a test DB: `DELETE FROM app_meta WHERE key = 'seed.v1'`.
 To add more samples later, add a new key (`seed.v2`) instead of editing `seed.v1`.
 
 ## Large collections

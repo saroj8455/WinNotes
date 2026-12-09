@@ -27,6 +27,11 @@
   --wn-clip-accent: #c96442;   // pinned paperclip
   --wn-focus: #a64d2a;         // focus ring (4.9:1 vs desk; WCAG needs 3:1)
   --wn-border: rgba(31, 30, 29, 0.12);
+
+  // Charts (validated with the dataviz palette checker against --wn-paper: band, chroma, ≥ 3:1)
+  --wn-chart-mark: #a64d2a;       // bars/columns (single series)
+  --wn-chart-mark-hover: #7f3a1f; // hovered mark
+  --wn-chart-grid: #e9e4d8;       // hairline gridlines/baseline (recessive)
   --wn-shadow: 0 1px 2px rgba(60, 40, 20, 0.08), 0 6px 18px rgba(60, 40, 20, 0.08);
   --wn-shadow-lift: 0 2px 4px rgba(60, 40, 20, 0.1), 0 12px 28px rgba(60, 40, 20, 0.14);
 
@@ -60,6 +65,9 @@
   --wn-clip-accent: #e59e7e;
   --wn-focus: #e59e7e;
   --wn-border: rgba(255, 255, 255, 0.12);
+  --wn-chart-mark: #d9784f;       // own dark step (the text accent #e59e7e fails the chart band/chroma checks)
+  --wn-chart-mark-hover: #e59e7e;
+  --wn-chart-grid: #3a3834;
   --wn-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.35);
   --wn-shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.45), 0 12px 28px rgba(0, 0, 0, 0.45);
 }

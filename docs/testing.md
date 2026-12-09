@@ -16,7 +16,7 @@ step provokes on purpose (listed in `EXPECTED_ERRORS` in `run.js`).
 
 The isolated DB starts with the **seed** (22 notes, 9 categories); steps assume that.
 
-Covered flows: Overview landing page (KPIs, 30 day slots, ranked bars, column tooltip, table view, bar → filtered notes, 150+ notes, dark theme) · seed present · category filter · sidebar category search + "Create" offer · category picker
+Covered flows: Overview date range (presets, Material calendar range, custom state) · Overview landing page (KPIs, 30 day slots, ranked bars, column tooltip, table view, bar → filtered notes, 150+ notes, dark theme) · seed present · category filter · sidebar category search + "Create" offer · category picker
 (pick, inline create) · new category via prompt · duplicate name refused · delete category (notes kept) ·
 search by category name · 130 bulk notes → auto compact view, virtual scroll, Material tooltip, view toggle ·
 window reload keeps `index.html#/notes` ·

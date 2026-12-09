@@ -1,4 +1,4 @@
-import type { Note, NoteCreate, NoteQuery, NoteStats, NoteSummary, NoteUpdate } from '../../shared/contracts';
+import type { Note, NoteCreate, NoteQuery, NoteStats, NoteSummary, NoteUpdate, StatsQuery } from '../../shared/contracts';
 import { computeStats, type StatsCategory } from '../../shared/stats';
 import { getDb } from './database';
 import { htmlToText, makeExcerpt } from './html-text';
@@ -39,7 +39,7 @@ function assertCategory(categoryId: number | null | undefined): void {
 
 export const NotesRepository = {
   /** Overview dashboard aggregates. Reads plain text only (plus a code-block flag), never the HTML. */
-  stats(): NoteStats {
+  stats(query: StatsQuery): NoteStats {
     const db = getDb();
     const rows = db
       .prepare(
@@ -63,6 +63,7 @@ export const NotesRepository = {
         updatedAt: r.updated_at,
       })),
       categories,
+      query,
     );
   },
 

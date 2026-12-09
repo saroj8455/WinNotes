@@ -252,3 +252,43 @@
   font-variant-numeric: tabular-nums;
   color: var(--wn-ink);
 }
+
+// ── Filter row (dataviz: one row above the content it scopes; presets first) ──
+.presets {
+  --mat-standard-button-toggle-height: 40px;
+  flex-shrink: 0;
+}
+.range-field {
+  width: 260px;
+}
+.range-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--wn-ink-muted);
+  strong {
+    color: var(--wn-ink);
+    font-weight: 600;
+  }
+  .mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+.refresh-bar {
+  height: 3px;
+}
+// Refetch keeps the frame: previous render stays, dimmed, no layout jump.
+.panels {
+  transition: opacity 0.15s ease;
+  &.stale {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+}
+.empty-note {
+  font-size: 14px;
+  margin-bottom: 4px !important;
+}

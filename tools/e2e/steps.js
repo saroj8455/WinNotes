@@ -64,6 +64,14 @@ const dash = `(() => ({
   recent: document.querySelectorAll('.recent-item').length,
   tableRows: document.querySelectorAll('[data-chart=activity] tbody tr').length,
   tooltip: document.querySelector('.wn-note-tooltip')?.innerText ?? null,
+  total: Number((document.querySelector('[data-kpi=created] .tile-sub')?.textContent ?? '').replace(/[^0-9]/g, '') || -1),
+  delta: !!document.querySelector('.delta'),
+  preset: document.querySelector('.presets .mat-button-toggle-checked')?.textContent.trim() ?? null,
+  summary: document.querySelector('.range-summary .range-days')?.textContent.trim() ?? null,
+  title: document.querySelector('#activity-title')?.textContent.trim() ?? null,
+  start: document.querySelector('.range-start')?.value ?? null,
+  end: document.querySelector('.range-end')?.value ?? null,
+  calendarOpen: !!document.querySelector('.mat-datepicker-content'),
 }))()`;
 const catNames = (s) => Object.keys(s.catCounts).filter((n) => n !== 'All notes' && n !== 'Uncategorized' && !n.startsWith('Create '));
 
@@ -73,8 +81,9 @@ module.exports = [
     name: 'lands on Overview with KPIs, activity columns, category bars, recent notes',
     js: dash,
     expect: (d) =>
-      d.url === '#/overview' && d.hero === SEED_NOTES && d.kpis.length === 5 && d.slots === 30 &&
-      d.columns >= 10 && d.bars.length === SEED_CATEGORIES && d.recent === 5,
+      d.url === '#/overview' && d.preset === '30 days' && d.total === SEED_NOTES && d.hero > 0 &&
+      d.hero < SEED_NOTES && d.delta && d.kpis.length === 5 && d.slots === 30 && d.columns >= 10 &&
+      d.bars.length === SEED_CATEGORIES && d.recent === 5 && !!d.start && !!d.end,
     shot: '00-overview',
   },
   {
@@ -97,6 +106,44 @@ module.exports = [
   },
   { name: '30 table rows', js: dash, expect: (d) => d.tableRows === 30 },
   { name: 'back to chart', js: click('[data-chart=activity] .table-toggle'), wait: 400 },
+
+  // ── Date range filter ─────────────────────────────────
+  { name: 'preset: All time', js: clickText('.presets .mat-button-toggle-button', 'All time'), wait: 1500 },
+  {
+    name: 'All time counts every note, no comparison',
+    js: dash,
+    expect: (d) => d.preset === 'All time' && d.hero === SEED_NOTES && !d.delta && d.slots >= 35 && /per day/.test(d.title),
+    shot: '00d-range-all',
+  },
+  { name: 'preset: 7 days', js: clickText('.presets .mat-button-toggle-button', '7 days'), wait: 1500 },
+  { name: '7 day slots', js: dash, expect: (d) => d.preset === '7 days' && d.slots === 7 && /7 days/.test(d.summary) },
+  { name: 'preset: This year', js: clickText('.presets .mat-button-toggle-button', 'This year'), wait: 1500 },
+  { name: 'long ranges switch to weeks', js: dash, expect: (d) => d.preset === 'This year' && /per (day|week)/.test(d.title) && d.slots >= 1 },
+  { name: 'preset: 7 days again', js: clickText('.presets .mat-button-toggle-button', '7 days'), wait: 1500 },
+  { name: 'open the Material calendar', js: click('.range-toggle button'), wait: 800 },
+  { name: 'calendar is open', js: dash, expect: (d) => d.calendarOpen, shot: '00e-range-calendar' },
+  {
+    name: 'pick a range in the calendar (first and last selectable day of the month shown)',
+    js: `(() => {
+      const cells = [...document.querySelectorAll('.mat-calendar-body-cell:not(.mat-calendar-body-disabled)')];
+      const a = cells[0], b = cells[cells.length - 1];
+      window.__expectDays = Math.round((Date.parse(b.getAttribute('aria-label')) - Date.parse(a.getAttribute('aria-label'))) / 86400000) + 1;
+      a.click();
+      return new Promise(r => setTimeout(() => { b.click(); r(true); }, 300));
+    })()`,
+    wait: 1800,
+    expect: (r) => r === true,
+  },
+  {
+    name: 'custom range applied: no preset, every panel scoped',
+    js: `(() => { const d = ${dash}; d.expectDays = window.__expectDays; return d; })()`,
+    expect: (d) =>
+      !d.calendarOpen && d.preset === null && d.slots === d.expectDays &&
+      d.summary.includes(d.expectDays + (d.expectDays === 1 ? ' day' : ' days')),
+    shot: '00f-range-custom',
+  },
+  { name: 'back to 30 days', js: clickText('.presets .mat-button-toggle-button', '30 days'), wait: 1500 },
+  { name: '30 days restored', js: dash, expect: (d) => d.preset === '30 days' && d.slots === 30 },
   { name: 'category bar opens filtered notes', js: clickText('[data-chart=categories] .bar-row', 'Java'), wait: 1500 },
   { name: 'Notes page filtered to Java', js: state, expect: (s) => s.label === 'Java' && s.total >= 2 && s.chips.every((c) => c === 'Java') },
   { name: 'All notes', js: clickText('.cat-item', 'All notes'), wait: 1500 },
@@ -264,7 +311,7 @@ module.exports = [
   { name: 'compact again', js: state, wait: 100, expect: (s) => s.view === 'compact' },
 
   { name: 'open Overview with 150+ notes', js: clickText('a.mat-mdc-list-item', 'Overview'), wait: 1800 },
-  { name: 'Overview counts the bulk notes', js: dash, expect: (d) => d.hero === SEED_NOTES + 1 + BULK && d.columns >= 10, shot: '12b-overview-large' },
+  { name: 'Overview counts the bulk notes', js: dash, expect: (d) => d.total === SEED_NOTES + 1 + BULK && d.hero >= BULK + 1 && d.columns >= 10, shot: '12b-overview-large' },
   { name: 'Overview in dark theme', js: click('.app-header button:last-of-type'), wait: 2500, shot: '12c-overview-dark' },
   { name: 'light theme again', js: click('.app-header button:last-of-type'), wait: 2000 },
   { name: 'back to Notes', js: clickText('a.mat-mdc-list-item', 'Notes'), wait: 1500 },

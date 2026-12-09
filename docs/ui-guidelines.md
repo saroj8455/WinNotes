@@ -68,6 +68,9 @@ Error titles use the form "Couldn't …". Button labels are verbs ("Delete", "Di
 
 ## Overview dashboard & charts
 - Route `/overview` is the landing page. It loads `notes:stats` once per visit (blocking loader) and has a Refresh button.
+- **Date range filter** (one row, above all panels, scopes all of them): presets first, then the Material
+  `mat-date-range-picker`. Calendar picks apply when the calendar closes; typed dates on change. Range changes refresh
+  inline (`.panels.stale` dims the previous render + thin progress bar) so nothing jumps.
 - Chart components: `shared/components/charts/` (`ColumnChartComponent`, helpers in `chart-utils.ts`).
   Ranked bars are plain HTML in the dashboard template.
 - Rules (from the dataviz method):

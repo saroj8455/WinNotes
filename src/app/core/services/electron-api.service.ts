@@ -106,7 +106,7 @@ function createBrowserMock(): WinNotesApi {
         saveNotes(all.filter((n) => n.id !== id));
         return all.some((n) => n.id === id);
       },
-      stats: async () =>
+      stats: async (query) =>
         computeStats(
           loadNotes().map((n) => ({
             id: n.id,
@@ -119,6 +119,7 @@ function createBrowserMock(): WinNotesApi {
             updatedAt: n.updatedAt,
           })),
           loadCats().map(({ id, name, color }) => ({ id, name, color })),
+          query,
         ),
     },
     categories: {

@@ -91,9 +91,18 @@ export interface AppInfo {
 }
 
 /** Request/response channels (renderer -> main, ipcRenderer.invoke). */
-/** Notes created on one local calendar day. `date` is YYYY-MM-DD in the user's time zone. */
-export interface DayCount {
-  date: string;
+/** Overview date range: local calendar days, inclusive (YYYY-MM-DD). */
+export interface StatsQuery {
+  from: string;
+  to: string;
+}
+
+/** Chart bucket size, chosen from the range length (≤ 92 days: day, ≤ 2 years: week, else month). */
+export type StatsGranularity = 'day' | 'week' | 'month';
+
+/** Notes created in one bucket. `start` = first day of the bucket (weeks start on Monday). */
+export interface StatsBucket {
+  start: string;
   count: number;
 }
 
@@ -105,25 +114,38 @@ export interface CategoryCount {
   count: number;
 }
 
-/** Overview dashboard data. */
+/**
+ * Overview dashboard data for one date range. "In the period" = created in [from, to],
+ * except `edited` / `recent`, which use the last edit time.
+ */
 export interface NoteStats {
-  total: number;
-  pinned: number;
-  /** Notes containing at least one code block. */
-  withCode: number;
-  /** Words across all notes (plain text). */
+  from: string;
+  to: string;
+  /** Length of the range in days. */
+  days: number;
+  /** All notes, any date. */
+  totalNotes: number;
+  /** Local day of the oldest note (for the "All time" preset), or null when there are no notes. */
+  firstNoteDay: string | null;
+  created: number;
+  /** Created in the period of the same length right before `from`. */
+  createdPrev: number;
+  /** Notes whose last edit falls in the period. */
+  edited: number;
+  /** Words in notes created in the period. */
   words: number;
+  /** Notes created in the period that contain a code block. */
+  withCode: number;
+  /** All categories that exist. */
   categories: number;
-  uncategorized: number;
-  createdLast7: number;
-  /** Created 8–14 days ago (baseline for the weekly change). */
-  createdPrev7: number;
-  editedLast7: number;
-  /** Oldest -> newest, one entry per day (zero-filled). */
-  createdByDay: DayCount[];
-  /** Largest first; every category, plus Uncategorized when it has notes. */
+  /** Categories with at least one note created in the period. */
+  categoriesUsed: number;
+  granularity: StatsGranularity;
+  /** Oldest -> newest, zero-filled, covering [from, to]. */
+  createdSeries: StatsBucket[];
+  /** Created in the period, largest first; every category, plus Uncategorized when it has notes. */
   byCategory: CategoryCount[];
-  /** Most recently edited notes. */
+  /** Last edited in the period, newest first (max 5). */
   recent: NoteSummary[];
   generatedAt: string;
 }
@@ -161,7 +183,7 @@ export interface WinNotesApi {
     update(input: NoteUpdate): Promise<Note>;
     delete(id: number): Promise<boolean>;
     /** Aggregates for the Overview dashboard (computed by shared/stats.ts). */
-    stats(): Promise<NoteStats>;
+    stats(query: StatsQuery): Promise<NoteStats>;
   };
   categories: {
     list(): Promise<CategoryOverview>;

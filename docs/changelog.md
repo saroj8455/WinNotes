@@ -2,6 +2,24 @@
 
 Format: newest first. Use the `package.json` version.
 
+## 0.5.0 — 2026-12-09
+### Added
+- **Date range filter on the Overview** (one row above every panel):
+  - Presets **7 days · 30 days (default) · 90 days · This year · All time**; the last preset is remembered.
+  - **Material date range picker** (calendar popup, or type the dates) for a custom range. Future dates are blocked;
+    invalid or reversed dates show an error under the field.
+  - The range scopes **everything**: KPIs ("Notes created" with the change vs the previous period of the same length,
+    Edited, Words, With code, Categories used), the activity chart, "Notes created by category" and "Recently edited".
+  - The chart picks its bucket from the range: **per day** up to 92 days, **per week** (Mondays) up to 2 years, then **per month**.
+  - Changing the range refreshes inline: panels keep their layout, dimmed, with a thin progress bar (no blocking loader).
+- `notes:stats` now takes `StatsQuery {from, to}` (local days, inclusive), validated in main (`checkStatsQuery`).
+- Tests: 23 unit tests (period boundaries, previous period, week/month buckets, input validation);
+  e2e covers every preset, the calendar range selection and the custom-range state.
+
+### Fixed
+- A calendar pick applied the half-finished range after the first click (and rewrote the picker). Ranges picked in the
+  calendar now apply when it closes; typed dates apply on change.
+
 ## 0.4.0 — 2026-12-09
 ### Added
 - **Overview dashboard** (new landing page, sidebar "Overview"):

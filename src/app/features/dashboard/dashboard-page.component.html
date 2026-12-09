@@ -12,183 +12,242 @@
     </button>
   </header>
 
+  <!-- ── Filter row: one row, above everything it scopes ─────────── -->
+  <section class="filters d-flex flex-wrap align-items-center gap-3 mb-1" aria-label="Date range">
+    <mat-button-toggle-group
+      class="presets"
+      hideSingleSelectionIndicator
+      [value]="preset()"
+      (change)="usePreset($event.value)"
+      aria-label="Date range presets"
+    >
+      <mat-button-toggle value="7d">7 days</mat-button-toggle>
+      <mat-button-toggle value="30d">30 days</mat-button-toggle>
+      <mat-button-toggle value="90d">90 days</mat-button-toggle>
+      <mat-button-toggle value="year">This year</mat-button-toggle>
+      <mat-button-toggle value="all">All time</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="range-field" [formGroup]="range">
+      <mat-label>Custom range</mat-label>
+      <mat-date-range-input [rangePicker]="picker" [max]="today">
+        <input matStartDate formControlName="start" placeholder="Start date" class="range-start"
+               (dateChange)="onDateChange()" />
+        <input matEndDate formControlName="end" placeholder="End date" class="range-end"
+               (dateChange)="onDateChange()" />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="picker" class="range-toggle" />
+      <mat-date-range-picker #picker (closed)="onDateChange()" />
+      @if (range.controls.start.hasError('matStartDateInvalid') || range.controls.end.hasError('matEndDateInvalid')) {
+        <mat-error>The start date must be before the end date.</mat-error>
+      } @else if (range.controls.end.hasError('matDatepickerMax') || range.controls.start.hasError('matDatepickerMax')) {
+        <mat-error>Dates can't be in the future.</mat-error>
+      } @else if (range.controls.start.hasError('matDatepickerParse') || range.controls.end.hasError('matDatepickerParse')) {
+        <mat-error>Enter dates like {{ today | date: 'M/d/yyyy' }}.</mat-error>
+      }
+    </mat-form-field>
+
+    @if (stats(); as s) {
+      <p class="range-summary m-0" role="status" aria-live="polite">
+        <mat-icon aria-hidden="true">event</mat-icon>
+        <span class="visually-hidden">Showing {{ rangeText() }},</span>
+        <span class="range-days"><strong>{{ s.days }}</strong> {{ s.days === 1 ? 'day' : 'days' }}</span>
+      </p>
+    }
+  </section>
+  <mat-progress-bar class="refresh-bar mb-2" mode="indeterminate"
+                    [style.visibility]="refreshing() ? 'visible' : 'hidden'" />
+
   @if (stats(); as s) {
-    <!-- ── KPI row ─────────────────────────────────────── -->
-    <section class="row g-3 mb-3" aria-label="Key figures">
-      <div class="col-12 col-xl-4">
-        <article class="tile hero wn-paper h-100" data-kpi="total">
-          <app-paperclip [size]="48" [accent]="true" />
-          <h2 class="tile-label">Total notes</h2>
-          <p class="hero-value">{{ fmt(s.total) }}</p>
-          <p class="delta" [class.up]="weekDelta() > 0" [class.down]="weekDelta() < 0">
-            @if (weekDelta() > 0) {
-              <mat-icon aria-hidden="true">trending_up</mat-icon>
-            } @else if (weekDelta() < 0) {
-              <mat-icon aria-hidden="true">trending_down</mat-icon>
-            } @else {
-              <mat-icon aria-hidden="true">trending_flat</mat-icon>
+    <div class="panels" [class.stale]="refreshing()" [attr.aria-busy]="refreshing()">
+      <!-- ── KPI row ─────────────────────────────────────── -->
+      <section class="row g-3 mb-3" aria-label="Key figures for the selected period">
+        <div class="col-12 col-xl-4">
+          <article class="tile hero wn-paper h-100" data-kpi="created">
+            <app-paperclip [size]="48" [accent]="true" />
+            <h2 class="tile-label">Notes created</h2>
+            <p class="hero-value">{{ fmt(s.created) }}</p>
+            @if (preset() !== 'all') {
+              <p class="delta" [class.up]="delta() > 0" [class.down]="delta() < 0">
+                @if (delta() > 0) {
+                  <mat-icon aria-hidden="true">trending_up</mat-icon>
+                } @else if (delta() < 0) {
+                  <mat-icon aria-hidden="true">trending_down</mat-icon>
+                } @else {
+                  <mat-icon aria-hidden="true">trending_flat</mat-icon>
+                }
+                <span>
+                  <strong>{{ delta() >= 0 ? '+' : '−' }}{{ delta() < 0 ? -delta() : delta() }}</strong>
+                  vs the previous {{ s.days }} {{ s.days === 1 ? 'day' : 'days' }}
+                  <span class="text-muted-ink">({{ s.createdPrev }})</span>
+                </span>
+              </p>
             }
-            <span>
-              <strong>{{ s.createdLast7 }}</strong> created in the last 7 days
-              <span class="text-muted-ink">
-                ({{ weekDelta() >= 0 ? '+' : '−' }}{{ weekDelta() < 0 ? -weekDelta() : weekDelta() }} vs the 7 days before)
-              </span>
-            </span>
-          </p>
-        </article>
-      </div>
-      <div class="col-12 col-xl-8">
-        <div class="row g-3 h-100">
-          <div class="col-6 col-md-3">
-            <article class="tile wn-paper h-100" data-kpi="edited">
-              <mat-icon class="tile-icon" aria-hidden="true">edit_note</mat-icon>
-              <h2 class="tile-label">Edited in 7 days</h2>
-              <p class="tile-value">{{ fmt(s.editedLast7) }}</p>
-              <p class="tile-sub">{{ pct(s.editedLast7, s.total) }}% of notes</p>
-            </article>
-          </div>
-          <div class="col-6 col-md-3">
-            <article class="tile wn-paper h-100" data-kpi="words">
-              <mat-icon class="tile-icon" aria-hidden="true">text_fields</mat-icon>
-              <h2 class="tile-label">Words written</h2>
-              <p class="tile-value">{{ fmt(s.words) }}</p>
-              <p class="tile-sub">≈ {{ fmt(avgWords()) }} per note</p>
-            </article>
-          </div>
-          <div class="col-6 col-md-3">
-            <article class="tile wn-paper h-100" data-kpi="code">
-              <mat-icon class="tile-icon" aria-hidden="true">code</mat-icon>
-              <h2 class="tile-label">With code</h2>
-              <p class="tile-value">{{ fmt(s.withCode) }}</p>
-              <p class="tile-sub">{{ pct(s.withCode, s.total) }}% of notes</p>
-            </article>
-          </div>
-          <div class="col-6 col-md-3">
-            <article class="tile wn-paper h-100" data-kpi="categories">
-              <mat-icon class="tile-icon" aria-hidden="true">sell</mat-icon>
-              <h2 class="tile-label">Categories</h2>
-              <p class="tile-value">{{ fmt(s.categories) }}</p>
-              <p class="tile-sub">{{ usedCategories() }} in use</p>
-            </article>
+            <p class="tile-sub">{{ fmt(s.totalNotes) }} notes in total</p>
+          </article>
+        </div>
+        <div class="col-12 col-xl-8">
+          <div class="row g-3 h-100">
+            <div class="col-6 col-md-3">
+              <article class="tile wn-paper h-100" data-kpi="edited">
+                <mat-icon class="tile-icon" aria-hidden="true">edit_note</mat-icon>
+                <h2 class="tile-label">Edited</h2>
+                <p class="tile-value">{{ fmt(s.edited) }}</p>
+                <p class="tile-sub">last edited in this period</p>
+              </article>
+            </div>
+            <div class="col-6 col-md-3">
+              <article class="tile wn-paper h-100" data-kpi="words">
+                <mat-icon class="tile-icon" aria-hidden="true">text_fields</mat-icon>
+                <h2 class="tile-label">Words written</h2>
+                <p class="tile-value">{{ fmt(s.words) }}</p>
+                <p class="tile-sub">≈ {{ fmt(avgWords()) }} per new note</p>
+              </article>
+            </div>
+            <div class="col-6 col-md-3">
+              <article class="tile wn-paper h-100" data-kpi="code">
+                <mat-icon class="tile-icon" aria-hidden="true">code</mat-icon>
+                <h2 class="tile-label">With code</h2>
+                <p class="tile-value">{{ fmt(s.withCode) }}</p>
+                <p class="tile-sub">{{ pct(s.withCode, s.created) }}% of new notes</p>
+              </article>
+            </div>
+            <div class="col-6 col-md-3">
+              <article class="tile wn-paper h-100" data-kpi="categories">
+                <mat-icon class="tile-icon" aria-hidden="true">sell</mat-icon>
+                <h2 class="tile-label">Categories used</h2>
+                <p class="tile-value">{{ fmt(s.categoriesUsed) }}</p>
+                <p class="tile-sub">of {{ s.categories }} categories</p>
+              </article>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <div class="row g-3">
-      <!-- ── Activity ──────────────────────────────────── -->
-      <div class="col-12 col-xl-8">
-        <section class="card-panel wn-paper h-100" aria-labelledby="activity-title" data-chart="activity">
-          <header class="panel-head d-flex align-items-start gap-2">
-            <div class="flex-grow-1">
-              <h2 id="activity-title" class="panel-title">Notes created per day</h2>
-              <p class="panel-sub">Last 30 days · {{ activityTotal() }} {{ activityTotal() === 1 ? 'note' : 'notes' }} in total</p>
-            </div>
-            <button mat-button type="button" class="table-toggle" (click)="activityTable.set(!activityTable())"
-                    [attr.aria-pressed]="activityTable()">
-              <mat-icon>{{ activityTable() ? 'bar_chart' : 'table_rows' }}</mat-icon>
-              {{ activityTable() ? 'Show chart' : 'Show table' }}
-            </button>
-          </header>
-          @if (activityTable()) {
-            <div class="table-wrap">
-              <table class="data-table">
-                <caption class="visually-hidden">Notes created per day, last 30 days</caption>
-                <thead><tr><th scope="col">Day</th><th scope="col" class="num">Notes created</th></tr></thead>
-                <tbody>
-                  @for (d of activity(); track $index) {
-                    <tr><td>{{ d.label }}</td><td class="num">{{ d.value }}</td></tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <app-column-chart [data]="activity()" [ariaLabel]="activitySummary()" tipSuffix=" created" />
-          }
-        </section>
-      </div>
-
-      <!-- ── Recently edited ───────────────────────────── -->
-      <div class="col-12 col-xl-4">
-        <section class="card-panel wn-paper h-100" aria-labelledby="recent-title">
-          <header class="panel-head">
-            <h2 id="recent-title" class="panel-title">Recently edited</h2>
-            <p class="panel-sub">Pick up where you left off</p>
-          </header>
-          <ul class="recent m-0 p-0">
-            @for (n of s.recent; track n.id) {
-              <li>
-                <button type="button" class="recent-item" (click)="openNote(n.id)">
-                  <span class="wn-cat-dot cat-{{ categoryColor(n.categoryId) }}"
-                        [class.none]="categoryColor(n.categoryId) === 'none'" aria-hidden="true"></span>
-                  <span class="recent-text">
-                    <span class="recent-title">{{ n.title }}</span>
-                    <span class="recent-meta">{{ categoryName(n.categoryId) }} · {{ n.updatedAt | date: 'MMM d, h:mm a' }}</span>
-                  </span>
-                  @if (n.pinned) {
-                    <mat-icon class="recent-pin" aria-label="Pinned">push_pin</mat-icon>
-                  }
-                </button>
-              </li>
-            } @empty {
-              <li class="text-muted-ink py-3">No notes yet.</li>
+      <div class="row g-3">
+        <!-- ── Activity ──────────────────────────────────── -->
+        <div class="col-12 col-xl-8">
+          <section class="card-panel wn-paper h-100" aria-labelledby="activity-title" data-chart="activity">
+            <header class="panel-head d-flex align-items-start gap-2">
+              <div class="flex-grow-1">
+                <h2 id="activity-title" class="panel-title">Notes created per {{ granularityWord() }}</h2>
+                <p class="panel-sub">{{ rangeText() }} · {{ s.created }} {{ s.created === 1 ? 'note' : 'notes' }}</p>
+              </div>
+              <button mat-button type="button" class="table-toggle" (click)="activityTable.set(!activityTable())"
+                      [attr.aria-pressed]="activityTable()">
+                <mat-icon>{{ activityTable() ? 'bar_chart' : 'table_rows' }}</mat-icon>
+                {{ activityTable() ? 'Show chart' : 'Show table' }}
+              </button>
+            </header>
+            @if (activityTable()) {
+              <div class="table-wrap">
+                <table class="data-table">
+                  <caption class="visually-hidden">Notes created per {{ granularityWord() }}, {{ rangeText() }}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ granularityWord() === 'day' ? 'Day' : granularityWord() === 'week' ? 'Week' : 'Month' }}</th>
+                      <th scope="col" class="num">Notes created</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (d of activity(); track $index) {
+                      <tr><td>{{ d.label }}</td><td class="num">{{ d.value }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              @if (s.created === 0) {
+                <p class="empty-note text-muted-ink m-0">No notes were created in this period.</p>
+              }
+              <app-column-chart [data]="activity()" [ariaLabel]="activitySummary()" [labelEvery]="labelEvery()"
+                                tipSuffix=" created" />
             }
-          </ul>
-        </section>
-      </div>
+          </section>
+        </div>
 
-      <!-- ── Notes by category ─────────────────────────── -->
-      <div class="col-12">
-        <section class="card-panel wn-paper" aria-labelledby="cat-title" data-chart="categories">
-          <header class="panel-head d-flex align-items-start gap-2">
-            <div class="flex-grow-1">
-              <h2 id="cat-title" class="panel-title">Notes by category</h2>
-              <p class="panel-sub">Largest first · select a row to open those notes</p>
-            </div>
-            <button mat-button type="button" class="table-toggle" (click)="categoryTable.set(!categoryTable())"
-                    [attr.aria-pressed]="categoryTable()">
-              <mat-icon>{{ categoryTable() ? 'bar_chart' : 'table_rows' }}</mat-icon>
-              {{ categoryTable() ? 'Show chart' : 'Show table' }}
-            </button>
-          </header>
-          @if (categoryTable()) {
-            <div class="table-wrap">
-              <table class="data-table">
-                <caption class="visually-hidden">Notes by category</caption>
-                <thead>
-                  <tr><th scope="col">Category</th><th scope="col" class="num">Notes</th><th scope="col" class="num">Share</th></tr>
-                </thead>
-                <tbody>
-                  @for (r of categoryRows(); track r.name) {
-                    <tr><td>{{ r.name }}</td><td class="num">{{ r.count }}</td><td class="num">{{ pct(r.count, s.total) }}%</td></tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <ul class="bars m-0 p-0">
-              @for (r of categoryRows(); track r.name) {
+        <!-- ── Recently edited ───────────────────────────── -->
+        <div class="col-12 col-xl-4">
+          <section class="card-panel wn-paper h-100" aria-labelledby="recent-title">
+            <header class="panel-head">
+              <h2 id="recent-title" class="panel-title">Recently edited</h2>
+              <p class="panel-sub">Last edited in this period</p>
+            </header>
+            <ul class="recent m-0 p-0">
+              @for (n of s.recent; track n.id) {
                 <li>
-                  <button type="button" class="bar-row" (click)="showCategory(r)"
-                          [attr.aria-label]="r.name + ': ' + r.count + (r.count === 1 ? ' note' : ' notes') + ', ' + pct(r.count, s.total) + '% of all notes. Open.'">
-                    <span class="bar-name">
-                      <span class="wn-cat-dot cat-{{ r.color ?? 'none' }}" [class.none]="!r.color" aria-hidden="true"></span>
-                      <span class="bar-name-text">{{ r.name }}</span>
+                  <button type="button" class="recent-item" (click)="openNote(n.id)">
+                    <span class="wn-cat-dot cat-{{ categoryColor(n.categoryId) }}"
+                          [class.none]="categoryColor(n.categoryId) === 'none'" aria-hidden="true"></span>
+                    <span class="recent-text">
+                      <span class="recent-title">{{ n.title }}</span>
+                      <span class="recent-meta">{{ categoryName(n.categoryId) }} · {{ n.updatedAt | date: 'MMM d, h:mm a' }}</span>
                     </span>
-                    <span class="bar-track" aria-hidden="true">
-                      @if (r.count > 0) {
-                        <span class="bar" [style.width]="'calc((100% - 56px) * ' + r.pct / 100 + ')'"></span>
-                      }
-                      <span class="bar-value">{{ r.count }}</span>
-                    </span>
+                    @if (n.pinned) {
+                      <mat-icon class="recent-pin" aria-label="Pinned">push_pin</mat-icon>
+                    }
                   </button>
                 </li>
               } @empty {
-                <li class="text-muted-ink py-3">No categories yet.</li>
+                <li class="text-muted-ink py-3">No notes were edited in this period.</li>
               }
             </ul>
-          }
-        </section>
+          </section>
+        </div>
+
+        <!-- ── Notes by category ─────────────────────────── -->
+        <div class="col-12">
+          <section class="card-panel wn-paper" aria-labelledby="cat-title" data-chart="categories">
+            <header class="panel-head d-flex align-items-start gap-2">
+              <div class="flex-grow-1">
+                <h2 id="cat-title" class="panel-title">Notes created by category</h2>
+                <p class="panel-sub">{{ rangeText() }} · largest first · select a row to open that category</p>
+              </div>
+              <button mat-button type="button" class="table-toggle" (click)="categoryTable.set(!categoryTable())"
+                      [attr.aria-pressed]="categoryTable()">
+                <mat-icon>{{ categoryTable() ? 'bar_chart' : 'table_rows' }}</mat-icon>
+                {{ categoryTable() ? 'Show chart' : 'Show table' }}
+              </button>
+            </header>
+            @if (categoryTable()) {
+              <div class="table-wrap">
+                <table class="data-table">
+                  <caption class="visually-hidden">Notes created by category, {{ rangeText() }}</caption>
+                  <thead>
+                    <tr><th scope="col">Category</th><th scope="col" class="num">Notes</th><th scope="col" class="num">Share</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (r of categoryRows(); track r.name) {
+                      <tr><td>{{ r.name }}</td><td class="num">{{ r.count }}</td><td class="num">{{ pct(r.count, s.created) }}%</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <ul class="bars m-0 p-0">
+                @for (r of categoryRows(); track r.name) {
+                  <li>
+                    <button type="button" class="bar-row" (click)="showCategory(r)"
+                            [attr.aria-label]="r.name + ': ' + r.count + (r.count === 1 ? ' note' : ' notes') + ' created in this period, ' + pct(r.count, s.created) + '%. Open category.'">
+                      <span class="bar-name">
+                        <span class="wn-cat-dot cat-{{ r.color ?? 'none' }}" [class.none]="!r.color" aria-hidden="true"></span>
+                        <span class="bar-name-text">{{ r.name }}</span>
+                      </span>
+                      <span class="bar-track" aria-hidden="true">
+                        @if (r.count > 0) {
+                          <span class="bar" [style.width]="'calc((100% - 56px) * ' + r.pct / 100 + ')'"></span>
+                        }
+                        <span class="bar-value">{{ r.count }}</span>
+                      </span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="text-muted-ink py-3">No categories yet.</li>
+                }
+              </ul>
+            }
+          </section>
+        </div>
       </div>
     </div>
   }

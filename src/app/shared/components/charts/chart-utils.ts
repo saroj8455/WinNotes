@@ -20,8 +20,4 @@ export function formatCount(n: number): string {
     : new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 }
 
-/** Parses YYYY-MM-DD as a LOCAL date (new Date('2026-12-09') would be UTC midnight). */
-export function parseLocalDay(day: string): Date {
-  const [y, m, d] = day.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
+export { parseLocalDay } from '@shared/stats';

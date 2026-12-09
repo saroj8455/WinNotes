@@ -118,3 +118,11 @@ largest first in one hue (category identity shown by the existing colour dot, no
 ≤ 24px bars with 4px rounded ends; y-axis reaches at least 4; non-zero columns at least 2px tall.
 **Why not Chart.js / ngx-charts:** extra 60–200 KB, canvas output is harder to theme and to make accessible, and two
 simple charts don't need it. Revisit if we add many chart types.
+
+## ADR-015: Overview date range semantics
+**Decision:** A range is two local calendar days, inclusive. "In the period" means **created** in the range for counts,
+words, code and categories; **Edited** and **Recently edited** use the last edit time (`updated_at`), because that is
+the only edit time we store. The hero compares with the period of the same length just before. "All time" starts at
+the oldest note and hides the comparison. Bucket size follows the range length (day ≤ 92 days, week ≤ 731, else month)
+to keep columns readable. Presets come first and the custom range uses Material's `mat-date-range-picker`
+(`provideNativeDateAdapter`, no extra date library). Range changes refresh inline (dataviz: "refetch keeps the frame").

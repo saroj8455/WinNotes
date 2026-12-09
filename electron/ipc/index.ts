@@ -1,5 +1,6 @@
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron';
-import type { AppInfo, CategoryCreate, CategoryUpdate, IpcChannel, NoteCreate, NoteQuery, NoteUpdate } from '../../shared/contracts';
+import { checkStatsQuery } from '../../shared/stats';
+import type { AppInfo, CategoryCreate, CategoryUpdate, IpcChannel, NoteCreate, NoteQuery, NoteUpdate, StatsQuery } from '../../shared/contracts';
 import { CategoriesRepository } from '../db/categories.repository';
 import { getDbPath } from '../db/database';
 import { NotesRepository } from '../db/notes.repository';
@@ -50,7 +51,7 @@ export function registerIpcHandlers(hooks: IpcHooks): void {
   handle('app:confirm-close', () => hooks.confirmClose());
 
   handle('notes:list', (_e, query?: NoteQuery) => NotesRepository.list(toQuery(query)));
-  handle('notes:stats', () => NotesRepository.stats());
+  handle('notes:stats', (_e, query: StatsQuery) => NotesRepository.stats(checkStatsQuery(query)));
   handle('notes:get', (_e, id: number) => {
     assertId(id);
     return NotesRepository.get(id);

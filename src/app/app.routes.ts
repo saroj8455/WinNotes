@@ -1,0 +1,25 @@
+import { Routes } from '@angular/router';
+import { ShellComponent } from './layout/shell/shell.component';
+
+export const routes: Routes = [
+  {
+    path: '',
+    component: ShellComponent,
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'notes' },
+      {
+        path: 'notes',
+        title: 'Notes · WinNotes',
+        loadComponent: () =>
+          import('./features/notes/notes-page.component').then((m) => m.NotesPageComponent),
+      },
+      {
+        path: 'settings',
+        title: 'Settings · WinNotes',
+        loadComponent: () =>
+          import('./features/settings/settings-page.component').then((m) => m.SettingsPageComponent),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

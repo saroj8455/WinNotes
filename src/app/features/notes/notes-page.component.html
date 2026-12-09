@@ -1,0 +1,67 @@
+<div class="d-flex h-100">
+  <!-- List pane -->
+  <section class="list-pane d-flex flex-column flex-shrink-0">
+    <div class="d-flex align-items-center gap-2 p-2">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-grow-1">
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput placeholder="Search notes" #q (input)="onSearch(q.value)" />
+      </mat-form-field>
+      <button mat-mini-fab color="primary" (click)="newNote()" matTooltip="New note">
+        <mat-icon>add</mat-icon>
+      </button>
+    </div>
+    @if (store.loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    <mat-selection-list [multiple]="false" class="flex-grow-1 overflow-auto">
+      @for (note of store.notes(); track note.id) {
+        <mat-list-option [selected]="note.id === store.selectedId()" (click)="store.select(note.id)">
+          <span matListItemTitle class="d-flex align-items-center gap-1">
+            @if (note.pinned) { <mat-icon inline>push_pin</mat-icon> }
+            {{ note.title }}
+          </span>
+          <span matListItemLine class="small opacity-75">{{ note.updatedAt | date: 'medium' }}</span>
+        </mat-list-option>
+      } @empty {
+        <p class="text-center opacity-75 p-4 m-0">No notes yet. Click + to create one.</p>
+      }
+    </mat-selection-list>
+  </section>
+
+  <!-- Editor pane -->
+  <section class="flex-grow-1 d-flex flex-column p-3 overflow-auto">
+    @if (store.selected(); as note) {
+      <form [formGroup]="form" (ngSubmit)="save()" class="d-flex flex-column flex-grow-1 gap-2">
+        <mat-form-field appearance="outline">
+          <mat-label>Title</mat-label>
+          <input matInput formControlName="title" />
+          @if (form.controls.title.hasError('required')) {
+            <mat-error>Title is required</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="flex-grow-1">
+          <mat-label>Content</mat-label>
+          <textarea matInput formControlName="content" rows="16" class="content-area"></textarea>
+        </mat-form-field>
+
+        <div class="d-flex align-items-center gap-2">
+          <mat-slide-toggle formControlName="pinned">Pinned</mat-slide-toggle>
+          <span class="flex-grow-1"></span>
+          <span class="small opacity-75 me-2">Created {{ note.createdAt | date: 'medium' }}</span>
+          <button mat-stroked-button color="warn" type="button" (click)="remove()">
+            <mat-icon>delete</mat-icon> Delete
+          </button>
+          <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || form.pristine">
+            <mat-icon>save</mat-icon> Save
+          </button>
+        </div>
+      </form>
+    } @else {
+      <div class="m-auto text-center opacity-75">
+        <mat-icon class="mb-2">sticky_note_2</mat-icon>
+        <p>Select a note or create a new one.</p>
+      </div>
+    }
+  </section>
+</div>

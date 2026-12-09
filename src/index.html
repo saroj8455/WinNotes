@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>WinNotes</title>
+  <!-- "./" (set in angular.json baseHref) so assets resolve under file:// in Electron -->
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Offline-first CSP: no remote scripts/fonts. 'unsafe-inline' styles needed by Angular Material.
+       ws://localhost:4200 + 'unsafe-eval' are only meaningful in dev (ng serve live reload). -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' ws://localhost:4200">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+</head>
+<body class="mat-typography mat-app-background">
+  <app-root></app-root>
+</body>
+</html>

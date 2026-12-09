@@ -25,12 +25,12 @@ _Last updated: 2026-12-09_
 ## Environment facts
 - Windows 11, Node 26.13, npm 9.8. Angular 17 officially wants Node 18/20 → works, may warn.
 - No Visual Studio Build Tools → avoid native modules.
-- Not a git repo yet.
+- Git: public repo https://github.com/saroj8455/WinNotes (branch main).
 
 ## Next steps / ideas (waiting for product direction from owner)
 - [ ] Decide real app features (owner will specify).
 - [ ] App icon: put `build/icon.ico` (256×256) — electron-builder picks it up.
-- [ ] `git init` + first commit.
+- [x] `git init` + first commit + pushed to GitHub (public).
 - [ ] Optional: auto-save, rich text/markdown editor, tags/categories, export/import, backup of DB.
 - [ ] Optional: auto-update (electron-updater), code signing for installer.
 - [ ] Optional: e2e tests (Playwright for Electron).

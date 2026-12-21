@@ -3,7 +3,7 @@
 > Living notes for humans and AI agents. **Update at the end of every working session.**
 > Keep it short: state, decisions in flight, next steps. Long-form goes to `docs/`.
 
-_Last updated: 2026-12-09 (v0.6.0)_
+_Last updated: 2026-12-21 (v0.7.0 in progress)_
 
 ## Current state
 - ✅ v0.1.0 scaffold: Angular 17 + Material + Bootstrap grid/utilities + Electron 45 + `node:sqlite`. Pushed to GitHub.
@@ -29,6 +29,8 @@ _Last updated: 2026-12-09 (v0.6.0)_
   Settings card, header cloud button, auto-backup on close (if changed), encrypted by default, restore with
   safety copy (ADR-016, docs/google-sync.md). Owner still has to deploy the script and paste the /exec URL.
 - 🚧 Unreleased: notes list is newest **created** first; pins/edits don't reorder (ADR-017). Owner reviewing in dev, then release.
+- 🚧 v0.7.0: **Android app** (Capacitor 8, docs/android.md, ADR-018). Built, checked and approved on the owner's Pixel 6a.
+  Debug build only: no release signing key yet.
 - ✅ DB schema **v3** (categories, `notes.category_id`, `app_meta`). (v0.6 added no migration.)
 - ✅ Tests: 31 unit tests pass; `npm run e2e` (82 checks incl. Overview date ranges, 150+ notes and Google backup against
   a fake Google running the real Code.gs) passes on an idle machine.

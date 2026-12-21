@@ -51,6 +51,19 @@ a {
 
 .h-100vh {
   height: 100vh;
+  height: 100dvh;
+}
+
+// ── Phone (class set by ViewportService) ───
+.handset {
+  --wn-header-h: 56px;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+// Dialogs and the calendar stay clear of the status and gesture bars.
+.cdk-global-overlay-wrapper {
+  box-sizing: border-box;
+  padding: var(--wn-safe-top) var(--wn-safe-right) var(--wn-safe-bottom) var(--wn-safe-left);
 }
 
 .min-h-0 {
@@ -88,4 +101,20 @@ a {
   .cdk-virtual-scroll-content-wrapper {
     width: 100%;
   }
+}
+
+// Material sets 12px side padding on toggle labels; five presets must fit one phone row.
+.handset .presets .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
+  padding: 0 4px;
+}
+// Field hints wrap to two lines on a phone: let them take that room instead of covering the next field.
+.handset .mat-mdc-form-field-hint-wrapper,
+.handset .mat-mdc-form-field-error-wrapper {
+  position: static;
+  padding-bottom: 8px;
+}
+
+// Phone menu: dim the page behind it (Material's dark theme would lighten it).
+.handset .mat-drawer-backdrop.mat-drawer-shown {
+  background-color: rgba(0, 0, 0, 0.55);
 }

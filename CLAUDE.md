@@ -22,6 +22,7 @@ Packaged with electron-builder (NSIS installer + portable exe).
 | Typecheck both sides | `npm run typecheck` |
 | Unit tests | `npx ng test --watch=false --browsers=ChromeHeadless` |
 | **End-to-end (real Electron, isolated DB, screenshots)** | `npm run e2e` (or `e2e:only` after a build) |
+| Android debug APK / install on phone (JDK 21) | `npm run android:build` / `npm run android:install` |
 | Re-render app icon from SVG | `npm run icon` |
 
 ## Layout (where things go)
@@ -34,11 +35,13 @@ electron/            Main process (Node). CommonJS, compiled by tsconfig.electro
   db/migrations.ts   forward-only migrations (PRAGMA user_version) — currently v3
   db/seed.ts         sample categories + notes, once per DB (app_meta seed.v1)
   db/*.repository.ts SQL lives ONLY here
-  db/html-text.ts    HTML -> plain text (search + excerpts)
   sync/              Google Drive backup: SyncService, Apps Script client, crypto, sync.json settings
 shared/contracts.ts  TYPES ONLY: IpcChannel, IpcEvent, WinNotesApi, models
 shared/stats.ts      pure Overview aggregation (main + mock + tests; never imported by preload)
 shared/backup.ts     pure backup validation/signature/URL check (same rule as stats.ts)
+shared/html-text.ts  HTML -> plain text (search + excerpts) · shared/apps-script.ts  Apps Script answers (desktop + Android)
+android/             Capacitor project (native plugin, icon, splash) — docs/android.md
+src/app/core/mobile/ Android implementation of WinNotesApi, back button, status bar
 google-apps-script/  Code.gs the user deploys in their Google account (docs/google-sync.md)
 src/styles/          _tokens (CSS vars, light/dark) · _theme (Material) · _paper · _tinymce · _categories
 src/assets/editor/   CSS inside the TinyMCE iframe (lined paper)
@@ -68,7 +71,8 @@ docs/                All project documentation
 12. Angular: standalone, `inject()`, signals, `@if/@for`. No NgModules.
 13. **Notes list is virtual-scrolled with fixed row heights** (`CARD_ROW_PX`/`COMPACT_ROW_PX` = SCSS). Change both together.
 15. **Charts follow docs/ui-guidelines.md → "Overview dashboard & charts"** (dataviz rules, validated `--wn-chart-*` tokens, table view).
-16. **Network only from `electron/sync/`** (main process). Never widen the renderer CSP; secrets never go to the renderer.
+17. **Phone layout = `.handset`** (ViewportService). Bootstrap `d-*` is `!important`; anything on `<body>` must respect `--wn-safe-*`.
+16. **Network only from `electron/sync/`** (main process), or native `CapacitorHttp` in `core/mobile/` on Android. Never widen the renderer CSP; secrets never go to the renderer (Android has no main process: ADR-018).
 14. **A `<form>` needs `[formGroup]`** (or ngForm); a bare form with `(ngSubmit)` does a native submit and reloads the page.
 
 ## Environment quirks

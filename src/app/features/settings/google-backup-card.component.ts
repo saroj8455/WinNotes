@@ -39,7 +39,7 @@ const GUIDE_URL = 'https://github.com/saroj8455/WinNotes/blob/main/docs/google-s
       <mat-card-header>
         <mat-icon mat-card-avatar class="card-icon" aria-hidden="true">cloud_sync</mat-icon>
         <mat-card-title>Google Drive backup</mat-card-title>
-        <mat-card-subtitle>Back up your notes to your own Google account and restore them on any computer.</mat-card-subtitle>
+        <mat-card-subtitle>Back up your notes to your own Google account and restore them on any {{ mobile ? 'device' : 'computer' }}.</mat-card-subtitle>
       </mat-card-header>
       <mat-card-content class="pt-3">
         <div class="row g-4">
@@ -58,7 +58,7 @@ const GUIDE_URL = 'https://github.com/saroj8455/WinNotes/blob/main/docs/google-s
                   </span>
                 } @else {
                   <mat-icon class="st-icon muted" aria-hidden="true">cloud_queue</mat-icon>
-                  <span>Ready. No backup yet: use "Back up now".</span>
+                  <span>{{ mobile ? 'Connected. Tap "Get notes…" to bring your notes to this phone.' : 'Ready. No backup yet: use "Back up now".' }}</span>
                 }
               }
             </div>
@@ -76,7 +76,7 @@ const GUIDE_URL = 'https://github.com/saroj8455/WinNotes/blob/main/docs/google-s
                   <mat-label>Secret key</mat-label>
                   <input matInput formControlName="secret" data-field="secret" spellcheck="false"
                          [type]="showSecret() ? 'text' : 'password'"
-                         placeholder="Generate one, then save" />
+                         [placeholder]="mobile ? 'From your Apps Script' : 'Generate one, then save'" autocapitalize="none" />
                   <button mat-icon-button matSuffix type="button" (click)="showSecret.set(!showSecret())"
                           [attr.aria-label]="showSecret() ? 'Hide secret key' : 'Show secret key'"
                           [matTooltip]="showSecret() ? 'Hide' : 'Show'">
@@ -86,9 +86,11 @@ const GUIDE_URL = 'https://github.com/saroj8455/WinNotes/blob/main/docs/google-s
                     @if (sync.settings()?.hasSecret) { Saved (hidden). Leave empty to keep it. } @else { Only your app and your script know it. Never share it. }
                   </mat-hint>
                 </mat-form-field>
+                @if (!mobile) {
                 <button mat-stroked-button type="button" class="gen-btn" data-action="generate" (click)="generate()">
                   <mat-icon>key</mat-icon> Generate
                 </button>
+                }
               </div>
 
               <mat-slide-toggle color="primary" formControlName="encrypt" class="mt-3" data-field="encrypt">
@@ -116,9 +118,11 @@ const GUIDE_URL = 'https://github.com/saroj8455/WinNotes/blob/main/docs/google-s
                 </p>
               }
 
-              <mat-slide-toggle color="primary" formControlName="autoSyncOnClose" class="mt-2" data-field="auto">
-                Back up automatically when I close WinNotes (only when notes changed)
-              </mat-slide-toggle>
+              @if (!mobile) {
+                <mat-slide-toggle color="primary" formControlName="autoSyncOnClose" class="mt-2" data-field="auto">
+                  Back up automatically when I close WinNotes (only when notes changed)
+                </mat-slide-toggle>
+              }
 
               <mat-form-field appearance="outline" class="keep mt-3">
                 <mat-label>Backups to keep</mat-label>
@@ -137,7 +141,7 @@ const GUIDE_URL = 'https://github.com/saroj8455/WinNotes/blob/main/docs/google-s
                   <mat-icon>cloud_upload</mat-icon> Back up now
                 </button>
                 <button mat-stroked-button type="button" data-action="restore" [disabled]="!sync.configured()" (click)="sync.restore()">
-                  <mat-icon>settings_backup_restore</mat-icon> Restore…
+                  <mat-icon>{{ mobile ? 'cloud_download' : 'settings_backup_restore' }}</mat-icon> {{ mobile ? 'Get notes…' : 'Restore…' }}
                 </button>
               </div>
               @if (sync.lastTest(); as t) {
@@ -150,7 +154,23 @@ const GUIDE_URL = 'https://github.com/saroj8455/WinNotes/blob/main/docs/google-s
           </div>
 
           <!-- Setup steps -->
-          <div class="col-12 col-lg-5">
+          <div class="col-12 col-lg-5" [class.order-first]="mobile && !sync.configured()">
+            @if (mobile) {
+            <section class="steps wn-paper p-3" aria-labelledby="phone-heading">
+              <h3 id="phone-heading" class="wn-hand steps-title">Connect this phone</h3>
+              <ol class="m-0 ps-3">
+                <li>Paste the <strong>web app URL</strong> you use in WinNotes on your computer.</li>
+                <li>Paste the <strong>secret key</strong>: it is in your Google Sheet, <strong>Extensions → Apps Script</strong>,
+                  between the quotes after <strong>SYNC_SECRET</strong>.</li>
+                <li>Type the <strong>same passphrase</strong> as on your computer, then <strong>Save settings</strong>.</li>
+                <li>Tap <strong>Get notes…</strong> and pick the latest backup.</li>
+              </ol>
+              <p class="small muted mt-2 mb-0">
+                Getting notes replaces the notes on this phone. Backing up from the phone adds a new backup you can
+                restore on your computer; the two don't merge automatically.
+              </p>
+            </section>
+            } @else {
             <section class="steps wn-paper p-3" aria-labelledby="setup-heading">
               <h3 id="setup-heading" class="wn-hand steps-title">One-time setup (5 minutes)</h3>
               <ol class="m-0 ps-3">
@@ -173,6 +193,7 @@ const GUIDE_URL = 'https://github.com/saroj8455/WinNotes/blob/main/docs/google-s
                 <a [href]="guideUrl" target="_blank" rel="noopener">Full guide</a>
               </p>
             </section>
+            }
           </div>
         </div>
       </mat-card-content>
@@ -198,7 +219,9 @@ const GUIDE_URL = 'https://github.com/saroj8455/WinNotes/blob/main/docs/google-s
 export class GoogleBackupCardComponent implements OnInit {
   readonly sync = inject(SyncService);
   private readonly ui = inject(UiActionService);
-  private readonly api = inject(ElectronApiService).api;
+  private readonly platform = inject(ElectronApiService);
+  private readonly api = this.platform.api;
+  readonly mobile = this.platform.isMobile;
 
   readonly guideUrl = GUIDE_URL;
   readonly keepMin = KEEP_MIN;
@@ -259,7 +282,7 @@ export class GoogleBackupCardComponent implements OnInit {
           title: 'Backup settings saved',
           message: s.configured
             ? 'Everything is set. Use "Test connection" to check the link to your Apps Script.'
-            : 'Saved. Some settings are still missing: see the steps on the right.',
+            : 'Saved. Some settings are still missing: see the setup steps.',
         }),
       },
     );

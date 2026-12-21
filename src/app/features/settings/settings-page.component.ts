@@ -13,7 +13,7 @@ import { GoogleBackupCardComponent } from './google-backup-card.component';
   standalone: true,
   imports: [MatCardModule, MatSlideToggleModule, GoogleBackupCardComponent],
   template: `
-    <div class="container-fluid p-4">
+    <div class="page container-fluid p-4">
       <h1 class="wn-hand page-title mb-3">Settings</h1>
       <div class="row g-4">
         <div class="col-12 col-xl-6">
@@ -40,20 +40,25 @@ import { GoogleBackupCardComponent } from './google-backup-card.component';
               @if (info(); as i) {
                 <dl class="about m-0 pt-2">
                   <dt>App</dt><dd>{{ i.name }} {{ i.version }}</dd>
-                  <dt>Electron / Node / Chrome</dt><dd>{{ i.electron }} / {{ i.node }} / {{ i.chrome }}</dd>
-                  <dt>Database file</dt><dd class="text-break">{{ i.dbPath }}</dd>
+                  @if (mobile) {
+                    <dt>Android WebView</dt><dd>{{ i.chrome }}</dd>
+                  } @else {
+                    <dt>Electron / Node / Chrome</dt><dd>{{ i.electron }} / {{ i.node }} / {{ i.chrome }}</dd>
+                  }
+                  <dt>{{ mobile ? 'Notes are stored' : 'Database file' }}</dt><dd class="text-break">{{ i.dbPath }}</dd>
                 </dl>
               }
             </mat-card-content>
           </mat-card>
         </div>
-        <div class="col-12">
+        <div class="col-12" [class.order-first]="mobile">
           <app-google-backup-card />
         </div>
       </div>
     </div>
   `,
   styles: `
+    :host-context(.handset) .page { padding: 16px !important; }
     .page-title { font-family: var(--wn-font-hand); font-weight: 700; font-size: 44px; line-height: 52px; margin: 0; }
     .about dt { font-weight: 600; margin-top: 12px; }
     .about dd { margin: 0; color: var(--wn-ink-muted); }
@@ -64,7 +69,9 @@ import { GoogleBackupCardComponent } from './google-backup-card.component';
   `,
 })
 export class SettingsPageComponent implements OnInit {
-  private readonly api = inject(ElectronApiService).api;
+  private readonly platform = inject(ElectronApiService);
+  private readonly api = this.platform.api;
+  readonly mobile = this.platform.isMobile;
   private readonly ui = inject(UiActionService);
   readonly theme = inject(ThemeService);
   readonly info = signal<AppInfo | null>(null);

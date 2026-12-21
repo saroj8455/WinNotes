@@ -2,7 +2,14 @@
 
 Format: newest first. Use the `package.json` version.
 
-## Unreleased
+## 0.7.0 — 2026-12-21
+### Added
+- **Android app** (Capacitor 8, [android.md](android.md)): gets notes from and backs up to the user's Google Drive through
+  the same Apps Script, compatible with encrypted desktop backups. Branded icon, splash and status bar; phone layout with
+  slide-over menu and full-screen editor; Android back button; unsaved text is kept when the app is left.
+### Fixed
+- Code in notes had a white shadow; TinyMCE's dialogs and dark toolbar now use the WinNotes colours (desktop too).
+- Long category names in the list end with "…".
 ### Changed
 - **Notes list is sorted by created date, newest first.** A new note is always on top; pinning or editing an older note
   no longer moves it above newer ones (ADR-017). Cards and rows show the created date; the tooltip shows created + edited.

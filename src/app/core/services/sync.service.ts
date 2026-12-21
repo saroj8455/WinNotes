@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import type { BackupResult, RemoteBackup, SyncSettings, SyncSettingsUpdate, SyncTestResult } from '@shared/contracts';
 import { firstValueFrom } from 'rxjs';
@@ -17,7 +18,9 @@ import { UiActionService } from './ui-action.service';
  */
 @Injectable({ providedIn: 'root' })
 export class SyncService {
-  private readonly api = inject(ElectronApiService).api;
+  private readonly router = inject(Router);
+  private readonly platform = inject(ElectronApiService);
+  private readonly api = this.platform.api;
   private readonly ui = inject(UiActionService);
   private readonly dialogs = inject(DialogService);
   private readonly dialog = inject(MatDialog);
@@ -101,9 +104,13 @@ export class SyncService {
 
     const ok = await this.dialogs.confirm({
       title: 'Replace all notes?',
-      message: `Every note and category on this computer will be replaced by the backup from ${formatWhen(picked.createdAt)}${
+      message: `Every note and category on this ${this.platform.isMobile ? 'phone' : 'computer'} will be replaced by the backup from ${formatWhen(picked.createdAt)}${
         picked.noteCount !== null ? ` (${picked.noteCount} notes)` : ''
-      }. A safety copy of your current notes is saved on this computer first.`,
+      }. ${
+        this.platform.isMobile
+          ? 'Changes made on this phone that are not backed up will be lost.'
+          : 'A safety copy of your current notes is saved on this computer first.'
+      }`,
       confirmText: 'Restore',
       cancelText: 'Cancel',
       icon: 'settings_backup_restore',
@@ -111,7 +118,7 @@ export class SyncService {
     });
     if (!ok) return;
 
-    await this.ui.run(
+    const done = await this.ui.run(
       async () => {
         const r = await this.api.sync.restore(picked.id);
         this.notes.selected.set(null);
@@ -124,10 +131,13 @@ export class SyncService {
         errorTitle: "Couldn't restore",
         success: (r) => ({
           title: 'Notes restored',
-          message: `${r.noteCount} notes and ${r.categoryCount} categories were restored from ${r.backupName}. Your previous notes were saved to ${r.safetyCopy}.`,
+          message: `${r.noteCount} notes and ${r.categoryCount} categories were restored from ${r.backupName}.${
+            r.safetyCopy ? ` Your previous notes were saved to ${r.safetyCopy}.` : ''
+          }`,
         }),
       },
     );
+    if (done && this.platform.isMobile) await this.router.navigateByUrl('/notes'); // show what was fetched
   }
 
   /**

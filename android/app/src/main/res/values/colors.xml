@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same values as src/styles/_tokens.scss -->
+<resources>
+    <color name="colorPrimary">#A64D2A</color>
+    <color name="colorPrimaryDark">#8A3F22</color>
+    <color name="colorAccent">#A64D2A</color>
+    <color name="wn_surface">#FAF9F5</color>
+    <color name="wn_icon_background">#F6DACE</color>
+</resources>

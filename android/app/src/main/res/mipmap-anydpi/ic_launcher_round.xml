@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Artwork from src/assets/brand/logo.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M54,2a52,52 0,1 0,0.01 0z" android:fillColor="#F6DACE"/>
+    <group android:translateX="21.3" android:translateY="21.8" android:scaleX="1.02" android:scaleY="1.02">
+        <path android:pathData="M12,8h30l10,10v38H12z" android:fillColor="#FFFDF8" android:strokeColor="#1F1E1D" android:strokeWidth="2.5" android:strokeLineJoin="round"/>
+        <path android:pathData="M42,8v10h10" android:fillColor="#E9E4D8" android:strokeColor="#1F1E1D" android:strokeWidth="2.5" android:strokeLineJoin="round"/>
+        <path android:pathData="M19,28h26M19,36h26M19,44h18" android:strokeColor="#C9BFAE" android:strokeWidth="2.5" android:strokeLineCap="round"/>
+        <path android:pathData="M27,18V6.5a4,4 0,0 1,8 0V22a6,6 0,0 1,-12 0V9" android:strokeColor="#C96442" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+</vector>

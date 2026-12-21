@@ -117,3 +117,31 @@
     opacity: 1;
   }
 }
+
+// ── Phone ──────────────────────────────────
+// The frame owns the space behind the status bar, gesture bar and camera cut-out, so no page ever sits under them.
+.app-frame {
+  padding: var(--wn-safe-top) var(--wn-safe-right) var(--wn-safe-bottom) var(--wn-safe-left);
+  background: var(--wn-surface);
+  // Full-screen editor: the status bar continues the sheet of paper.
+  &.on-paper {
+    background: linear-gradient(var(--wn-paper), var(--wn-paper)) top / 100% var(--wn-safe-top) no-repeat var(--wn-surface);
+  }
+}
+:host-context(.handset) {
+  .brand {
+    font-size: 30px;
+  }
+  .sidenav {
+    width: min(300px, 84vw);
+  }
+  .cat-heading {
+    font-family: var(--wn-font-hand);
+  }
+  .cat-item {
+    min-height: 48px; // touch target
+  }
+  .cat-menu-btn {
+    opacity: 1; // no hover on touch
+  }
+}

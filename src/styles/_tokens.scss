@@ -43,6 +43,13 @@
 
   --wn-radius: 10px;
   --wn-header-h: 64px;
+
+  // Space taken by the phone's status bar, gesture bar and camera cut-out (0 on desktop).
+  // Capacitor fills --safe-area-inset-* where the WebView's own env() is wrong.
+  --wn-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --wn-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --wn-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --wn-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
 }
 
 .dark-theme {

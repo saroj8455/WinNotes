@@ -37,7 +37,7 @@
                (dateChange)="onDateChange()" />
       </mat-date-range-input>
       <mat-datepicker-toggle matIconSuffix [for]="picker" class="range-toggle" />
-      <mat-date-range-picker #picker (closed)="onDateChange()" />
+      <mat-date-range-picker #picker [touchUi]="vp.handset()" (closed)="onDateChange()" />
       @if (range.controls.start.hasError('matStartDateInvalid') || range.controls.end.hasError('matEndDateInvalid')) {
         <mat-error>The start date must be before the end date.</mat-error>
       } @else if (range.controls.end.hasError('matDatepickerMax') || range.controls.start.hasError('matDatepickerMax')) {

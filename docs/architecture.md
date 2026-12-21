@@ -56,7 +56,7 @@ WinNotes/
 │  ├─ main.ts
 │  ├─ preload.ts
 │  ├─ ipc/index.ts
-│  ├─ db/ database.ts · migrations.ts · *.repository.ts (incl. backup) · html-text.ts · seed.ts
+│  ├─ db/ database.ts · migrations.ts · *.repository.ts (incl. backup) · seed.ts
 │  └─ sync/ index.ts (SyncService) · client.ts (Apps Script HTTP) · crypto.ts · settings.ts (sync.json)
 ├─ google-apps-script/Code.gs  backup endpoint the user deploys in their Google account (docs/google-sync.md)
 ├─ shared/contracts.ts       types shared by all processes (types only!)

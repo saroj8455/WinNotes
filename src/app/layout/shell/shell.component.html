@@ -1,15 +1,28 @@
-<div class="d-flex flex-column h-100vh">
+<div [class.on-paper]="editorFull()" class="app-frame d-flex flex-column h-100vh">
+  @if (!editorFull()) {
   <header class="app-header d-flex align-items-center gap-2 px-2 flex-shrink-0">
     <button mat-icon-button (click)="nav.toggle()" matTooltip="Toggle menu" aria-label="Toggle navigation menu">
       <mat-icon>menu</mat-icon>
     </button>
     <app-logo [size]="36" />
     <span class="brand wn-hand">WinNotes</span>
-    @if (!electron.isElectron) {
+    @if (!electron.isElectron && !electron.isMobile) {
       <span class="ms-2 small text-muted-ink">(browser preview: notes are not saved to the database)</span>
     }
     <span class="flex-grow-1"></span>
-    @if (sync.configured()) {
+    @if (electron.isMobile) {
+      <button mat-icon-button class="sync-btn" [matMenuTriggerFor]="syncMenu" aria-label="Google Drive">
+        <mat-icon>cloud_sync</mat-icon>
+      </button>
+      <mat-menu #syncMenu="matMenu">
+        @if (sync.configured()) {
+          <button mat-menu-item (click)="sync.restore()"><mat-icon>cloud_download</mat-icon> Get notes from Drive</button>
+          <button mat-menu-item (click)="sync.backupNow()"><mat-icon>cloud_upload</mat-icon> Back up this phone</button>
+        } @else {
+          <a mat-menu-item routerLink="/settings"><mat-icon>link</mat-icon> Connect Google Drive</a>
+        }
+      </mat-menu>
+    } @else if (sync.configured()) {
       <button mat-icon-button class="sync-btn" (click)="sync.backupNow()" matTooltip="Back up to Google Drive now"
               aria-label="Back up to Google Drive now">
         <mat-icon>cloud_upload</mat-icon>
@@ -24,9 +37,10 @@
       <mat-icon>{{ theme.dark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
     </button>
   </header>
+  }
 
   <mat-sidenav-container class="flex-grow-1 min-h-0">
-    <mat-sidenav #nav mode="side" opened class="sidenav">
+    <mat-sidenav #nav [mode]="vp.handset() ? 'over' : 'side'" [opened]="!vp.handset()" class="sidenav">
       <div class="d-flex flex-column h-100">
         <nav aria-label="Main" class="flex-shrink-0">
           <mat-nav-list>

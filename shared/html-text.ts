@@ -1,6 +1,6 @@
 /**
  * Minimal HTML -> plain text conversion for search + list previews.
- * Runs in the main process (no DOM available). Good enough for editor output;
+ * Shared by the main process (no DOM there) and the phone/browser store. Good enough for editor output;
  * not a general-purpose HTML parser.
  */
 const ENTITIES: Record<string, string> = {

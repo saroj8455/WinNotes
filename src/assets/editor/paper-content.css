@@ -131,3 +131,23 @@ pre[class*='language-'] .token.string {
   color: var(--ink-muted);
   font-style: italic;
 }
+
+/* Narrow sheet (phone): slimmer margin column, more room for text. */
+@media (max-width: 600px) {
+  body {
+    padding: 14px 16px 56px 34px;
+    background-image:
+      linear-gradient(to right, transparent 21px, var(--margin) 21px, var(--margin) 23px, transparent 23px),
+      linear-gradient(to bottom, transparent 27px, var(--line) 27px, var(--line) 28px);
+  }
+  .mce-content-body[data-mce-placeholder]:not(.mce-visualblocks)::before {
+    left: 34px !important;
+  }
+}
+
+/* Prism's stock theme adds a white shadow meant for light code blocks; ours are dark. */
+pre[class*='language-'],
+pre[class*='language-'] code,
+code[class*='language-'] {
+  text-shadow: none !important;
+}

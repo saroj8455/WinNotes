@@ -28,9 +28,8 @@ $wn-category-colors: (
 
 // Small pill with the category name.
 .wn-cat-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: inline-block; // not flex: "…" only works on plain text
+  min-width: 0;
   max-width: 100%;
   padding: 2px 10px;
   border-radius: 999px;

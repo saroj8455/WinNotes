@@ -104,6 +104,11 @@ export class NotesStore {
     return note;
   }
 
+  /** Writes edits without touching the open editor or showing anything (app going to the background). */
+  async saveQuietly(input: NoteUpdate): Promise<void> {
+    await this.api.notes.update(input);
+  }
+
   async remove(id: number): Promise<void> {
     const ok = await this.api.notes.delete(id);
     if (!ok) throw new Error('The note no longer exists.');

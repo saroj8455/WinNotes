@@ -1,7 +1,7 @@
 import type { Note, NoteCreate, NoteQuery, NoteStats, NoteSummary, NoteUpdate, StatsQuery } from '../../shared/contracts';
 import { computeStats, type StatsCategory } from '../../shared/stats';
 import { getDb } from './database';
-import { htmlToText, makeExcerpt } from './html-text';
+import { htmlToText, makeExcerpt } from '../../shared/html-text';
 
 interface NoteRow {
   id: number;

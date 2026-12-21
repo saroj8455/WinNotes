@@ -40,7 +40,7 @@ CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);   -- e.g. see
 | v3 | `categories`, `notes.category_id` (deleting a category sets its notes to NULL = Uncategorized), `app_meta`. |
 | v2 | `content` becomes HTML from the rich-text editor; adds `content_text` (plain text for search + previews). Existing rows are backfilled with `content_text = content`. |
 
-`content_text` is computed in the repository on every create/update by `htmlToText()` (`electron/db/html-text.ts`).
+`content_text` is computed in the repository on every create/update by `htmlToText()` (`shared/html-text.ts`).
 It is a small regex-based converter for editor output, not a general HTML parser. Search (`LIKE`) runs on `title` and
 `content_text`, so HTML tags never match.
 

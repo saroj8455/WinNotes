@@ -5,7 +5,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import type { CategoryColor } from '../../shared/contracts';
-import { htmlToText } from './html-text';
+import { htmlToText } from '../../shared/html-text';
 
 const SEED_KEY = 'seed.v1';
 

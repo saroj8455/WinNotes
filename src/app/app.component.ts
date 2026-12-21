@@ -1,9 +1,11 @@
 import { Component, DestroyRef, NgZone, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { MobileShellService } from '@core/mobile/mobile-shell.service';
 import { ElectronApiService } from '@core/services/electron-api.service';
 import { LoadingService } from '@core/services/loading.service';
 import { NotesStore } from '@core/services/notes.store';
 import { SyncService } from '@core/services/sync.service';
+import { ViewportService } from '@core/services/viewport.service';
 import { LoadingOverlayComponent } from './shared/components/loading-overlay.component';
 import { DialogService } from './shared/dialogs/dialog.service';
 
@@ -34,6 +36,8 @@ export class AppComponent {
   private closeDialogOpen = false;
 
   constructor() {
+    inject(ViewportService);
+    inject(MobileShellService);
     // Callback arrives from the preload (outside Angular's zone).
     const off = this.electron.api.app.onCloseRequested(() => this.zone.run(() => void this.confirmClose()));
     inject(DestroyRef).onDestroy(off);

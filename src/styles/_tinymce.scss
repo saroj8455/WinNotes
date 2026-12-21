@@ -19,6 +19,9 @@
   .tox:not(.tox-tinymce-inline) .tox-editor-header {
     background: var(--wn-paper) !important;
   }
+  .tox .tox-tbtn:not(.tox-tbtn--enabled):not(:hover) {
+    background: transparent !important; // the dark skin paints them navy
+  }
   .tox .tox-tbtn {
     color: var(--wn-ink);
     svg {
@@ -38,4 +41,60 @@
   .tox .tox-edit-area::before {
     border-color: transparent !important; // TinyMCE's own focus outline; the sheet shows focus instead
   }
+}
+
+// TinyMCE's own dialogs and menus (link, code sample, colours…) live outside the editor, at the end of <body>.
+.tox.tox-tinymce-aux {
+  .tox-dialog,
+  .tox-dialog__header,
+  .tox-dialog__footer,
+  .tox-menu {
+    background-color: var(--wn-paper) !important;
+    color: var(--wn-ink);
+  }
+  .tox-dialog__title,
+  .tox-dialog__body-content,
+  .tox-collection__item {
+    color: var(--wn-ink) !important;
+  }
+  .tox-label {
+    color: var(--wn-ink-muted) !important;
+  }
+  .tox-textfield,
+  .tox-textarea,
+  .tox-listbox,
+  .tox-listboxfield .tox-listbox--select {
+    background-color: var(--wn-surface) !important;
+    border-color: var(--wn-ink-muted) !important;
+    color: var(--wn-ink) !important;
+    &:focus {
+      border-color: var(--wn-focus) !important;
+      box-shadow: 0 0 0 1px var(--wn-focus) !important;
+    }
+  }
+  .tox-collection__item--active,
+  .tox-collection__item--enabled {
+    background-color: var(--wn-accent-soft) !important;
+  }
+  .tox-dialog__footer .tox-button {
+    background-color: var(--wn-accent) !important;
+    border-color: var(--wn-accent) !important;
+    color: var(--wn-paper) !important;
+  }
+  .tox-dialog__footer .tox-button--secondary {
+    background-color: transparent !important;
+    border-color: var(--wn-ink-muted) !important;
+    color: var(--wn-ink) !important;
+  }
+  .tox-dialog-wrap__backdrop {
+    background-color: rgba(0, 0, 0, 0.5) !important;
+  }
+  // Phone: clear of the status and gesture bars
+  .tox-dialog-wrap {
+    padding: var(--wn-safe-top) var(--wn-safe-right) var(--wn-safe-bottom) var(--wn-safe-left);
+  }
+}
+.handset .tox.tox-tinymce-aux .tox-dialog {
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px) !important;
 }

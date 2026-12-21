@@ -11,6 +11,8 @@ type InitOptions = EditorComponent['init'] & Record<string, unknown>;
 export interface EditorTheme {
   dark: boolean;
   handwriting: boolean;
+  /** Phone: one swipeable toolbar row instead of several wrapped ones. */
+  handset?: boolean;
 }
 
 const LIGHT = {
@@ -95,7 +97,7 @@ export function buildEditorInit(theme: EditorTheme, onSave: () => void): InitOpt
     toolbar:
       'undo redo | blocks | bold italic underline strikethrough | forecolor | ' +
       'bullist numlist | blockquote codesample | link table | searchreplace removeformat',
-    toolbar_mode: 'wrap',
+    toolbar_mode: theme.handset ? 'scrolling' : 'wrap',
     block_formats: 'Paragraph=p; Heading 1=h1; Heading 2=h2; Heading 3=h3; Preformatted=pre',
     codesample_global_prismjs: true,
     codesample_languages: CODE_LANGUAGES,

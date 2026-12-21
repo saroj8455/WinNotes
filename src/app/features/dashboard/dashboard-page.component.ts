@@ -14,6 +14,7 @@ import { Router } from '@angular/router';
 import { CategoriesStore } from '@core/services/categories.store';
 import { ElectronApiService } from '@core/services/electron-api.service';
 import { NotesStore } from '@core/services/notes.store';
+import { ViewportService } from '@core/services/viewport.service';
 import { UiActionService } from '@core/services/ui-action.service';
 import { toUserMessage } from '@core/utils/errors';
 import type { CategoryCount, NoteStats, StatsGranularity, StatsQuery } from '@shared/contracts';
@@ -62,6 +63,7 @@ export class DashboardPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly notes = inject(NotesStore);
   readonly categories = inject(CategoriesStore);
+  readonly vp = inject(ViewportService);
   @ViewChild('picker') private picker?: MatDateRangePicker<Date>;
 
   readonly stats = signal<NoteStats | null>(null);

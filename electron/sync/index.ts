@@ -6,6 +6,7 @@ import { app, clipboard } from 'electron';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { toRemoteBackups } from '../../shared/apps-script';
 import {
   BACKUP_FORMAT,
   BACKUP_VERSION,
@@ -161,20 +162,7 @@ export const SyncService = {
   async list(): Promise<RemoteBackup[]> {
     const { s, secret } = await ready();
     const r = await callScript<{ backups?: unknown[] }>(s.url, secret, { action: 'list' });
-    return (r.backups ?? []).map((raw) => {
-      const b = raw as Record<string, unknown>;
-      const meta = (b['meta'] ?? {}) as Record<string, unknown>;
-      const name = String(b['name'] ?? '');
-      return {
-        id: String(b['id'] ?? ''),
-        name,
-        createdAt: String(b['createdAt'] ?? ''),
-        sizeBytes: Number(b['sizeBytes'] ?? 0),
-        encrypted: meta['encrypted'] === true || name.includes('.enc.'),
-        noteCount: typeof meta['noteCount'] === 'number' ? meta['noteCount'] : null,
-        device: typeof meta['device'] === 'string' ? meta['device'] : null,
-      };
-    });
+    return toRemoteBackups(r.backups);
   },
 
   async restore(fileId?: string): Promise<RestoreResult> {

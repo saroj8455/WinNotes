@@ -23,11 +23,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterLink } from '@angular/router';
 import { EditorModule } from '@tinymce/tinymce-angular';
+import { MobileShellService } from '@core/mobile/mobile-shell.service';
 import { CategoriesStore } from '@core/services/categories.store';
 import { CategoryActionsService } from '@core/services/category-actions.service';
 import { NotesStore, type ListView } from '@core/services/notes.store';
 import { ThemeService } from '@core/services/theme.service';
+import { ElectronApiService } from '@core/services/electron-api.service';
+import { SyncService } from '@core/services/sync.service';
+import { ViewportService } from '@core/services/viewport.service';
 import { UiActionService } from '@core/services/ui-action.service';
 import { toUserMessage } from '@core/utils/errors';
 import type { NoteSummary } from '@shared/contracts';
@@ -64,12 +69,18 @@ export const COMPACT_ROW_PX = 44;
     MatProgressBarModule,
     MatTooltipModule,
     PaperclipComponent,
+    RouterLink,
   ],
   templateUrl: './notes-page.component.html',
   styleUrl: './notes-page.component.scss',
 })
 export class NotesPageComponent implements OnInit {
   readonly store = inject(NotesStore);
+  readonly vp = inject(ViewportService);
+  readonly sync = inject(SyncService);
+  readonly isMobile = inject(ElectronApiService).isMobile;
+  /** Unsaved edits were written in the background; "Discard" must put the old text back. */
+  private draftSaved = false;
   readonly categories = inject(CategoriesStore);
   private readonly catActions = inject(CategoryActionsService);
   private readonly theme = inject(ThemeService);
@@ -94,6 +105,7 @@ export class NotesPageComponent implements OnInit {
 
   /** Text in the category picker (search term while typing, otherwise the chosen name). */
   readonly catText = signal('');
+  readonly catOpen = signal(false);
   readonly catOptions = computed(() => {
     const t = this.catText().trim();
     // When the box just shows the current category's name, list everything.
@@ -115,11 +127,11 @@ export class NotesPageComponent implements OnInit {
 
   /** Re-created when appearance changes (TinyMCE skin/content CSS are init-time only). */
   readonly editorInit = computed(() =>
-    buildEditorInit({ dark: this.theme.dark(), handwriting: this.theme.handwriting() }, () =>
+    buildEditorInit({ dark: this.theme.dark(), handwriting: this.theme.handwriting(), handset: this.vp.handset() }, () =>
       this.zone.run(() => void this.save()),
     ),
   );
-  readonly editorKey = computed(() => `${this.theme.dark()}-${this.theme.handwriting()}`);
+  readonly editorKey = computed(() => `${this.theme.dark()}-${this.theme.handwriting()}-${this.vp.handset()}`);
 
   readonly categoryLabel = (pick: CategoryPick): string =>
     pick === null ? '' : typeof pick === 'number' ? (this.categories.get(pick)?.name ?? '') : pick.create;
@@ -129,6 +141,7 @@ export class NotesPageComponent implements OnInit {
     effect(() => {
       const note = this.store.selected();
       untracked(() => {
+        this.draftSaved = false;
         this.form.reset(
           note
             ? { title: note.title, content: note.content, pinned: note.pinned, categoryId: note.categoryId }
@@ -151,6 +164,16 @@ export class NotesPageComponent implements OnInit {
       .subscribe((term) => void this.store.setSearch(term).catch((e) => console.error(e)));
 
     this.destroyRef.onDestroy(() => this.store.unsavedTitle.set(null));
+
+    const mobile = inject(MobileShellService);
+    this.destroyRef.onDestroy(
+      mobile.onBack(() => {
+        if (!this.vp.handset() || !this.store.selected()) return false;
+        void this.closeEditor();
+        return true;
+      }),
+    );
+    this.destroyRef.onDestroy(mobile.onPause(() => void this.saveDraft()));
   }
 
   ngOnInit(): void {
@@ -177,6 +200,23 @@ export class NotesPageComponent implements OnInit {
 
   private syncUnsaved(): void {
     this.store.unsavedTitle.set(this.form.dirty ? this.form.controls.title.value || 'Untitled note' : null);
+  }
+
+  /** Phone: back from the full-screen editor to the list. */
+  async closeEditor(): Promise<void> {
+    if (!(await this.confirmDiscard())) return;
+    this.store.close();
+  }
+
+  private async saveDraft(): Promise<void> {
+    const note = this.store.selected();
+    if (!note || !this.form.dirty || this.form.invalid) return;
+    try {
+      await this.store.saveQuietly({ id: note.id, ...this.form.getRawValue() });
+      this.draftSaved = true;
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   // ── List ────────────────────────────────
@@ -208,7 +248,7 @@ export class NotesPageComponent implements OnInit {
   /** Asks before throwing away unsaved edits. Returns true if it's OK to continue. */
   async confirmDiscard(): Promise<boolean> {
     if (!this.form.dirty) return true;
-    return this.dialogs.confirm({
+    const discard = await this.dialogs.confirm({
       title: 'Discard changes?',
       message: `"${this.form.controls.title.value || 'Untitled note'}" has unsaved changes.`,
       detail: 'If you continue, those changes will be lost.',
@@ -217,6 +257,14 @@ export class NotesPageComponent implements OnInit {
       danger: true,
       icon: 'edit_off',
     });
+    const original = this.store.selected();
+    if (discard && this.draftSaved && original) {
+      this.draftSaved = false;
+      const { id, title, content, pinned, categoryId } = original;
+      await this.store.saveQuietly({ id, title, content, pinned, categoryId }).catch((e) => console.error(e));
+      await this.store.refresh().catch((e) => console.error(e));
+    }
+    return discard;
   }
 
   /** Used by the route's canDeactivate guard. */
@@ -270,6 +318,13 @@ export class NotesPageComponent implements OnInit {
     this.syncCatText();
   }
 
+  /** Ready to type a new search. Phones: empty the field, because selected text brings up Android's copy bubble over the list. */
+  onCategoryFocus(input: HTMLInputElement): void {
+    this.catOpen.set(true);
+    if (this.vp.handset()) this.catText.set('');
+    else input.select();
+  }
+
   async onCategoryPicked(event: MatAutocompleteSelectedEvent): Promise<void> {
     const pick = event.option.value as CategoryPick;
     if (pick === null || typeof pick === 'number') {
@@ -283,6 +338,7 @@ export class NotesPageComponent implements OnInit {
 
   /** Panel closed without a pick: show the current category again. */
   onCategoryPanelClosed(): void {
+    this.catOpen.set(false);
     setTimeout(() => this.syncCatText());
   }
 

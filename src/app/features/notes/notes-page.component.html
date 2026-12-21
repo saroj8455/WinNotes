@@ -1,6 +1,7 @@
-<div class="notes-layout d-flex h-100">
+<div class="notes-layout d-flex h-100" [class.editing]="vp.handset() && store.selected()">
   <!-- ── List pane ──────────────────────────────────────── -->
-  <aside class="list-pane d-flex flex-column flex-shrink-0" aria-label="Notes list">
+  <aside class="list-pane d-flex flex-column flex-shrink-0" aria-label="Notes list"
+         [attr.inert]="vp.handset() && store.selected() ? '' : null">
     <div class="d-flex align-items-center gap-2 px-3 pt-3 pb-1">
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-grow-1 search-field">
         <mat-icon matPrefix aria-hidden="true">search</mat-icon>
@@ -45,6 +46,17 @@
         <p class="text-muted-ink mb-0">
           {{ store.search() ? 'Try another word, or a category name.' : 'Press the + button to start a new note.' }}
         </p>
+        @if (isMobile && !store.search() && categories.overview().total === 0) {
+          @if (sync.configured()) {
+            <button mat-flat-button color="primary" class="mt-3 get-notes" (click)="sync.restore()">
+              <mat-icon>cloud_download</mat-icon> Get notes from Drive
+            </button>
+          } @else {
+            <a mat-flat-button color="primary" class="mt-3 get-notes" routerLink="/settings">
+              <mat-icon>link</mat-icon> Connect Google Drive
+            </a>
+          }
+        }
       </div>
     } @else if (store.compact()) {
       <!-- Compact: one line per note, details in a Material tooltip -->
@@ -114,6 +126,11 @@
         <app-paperclip [size]="64" [accent]="form.controls.pinned.value" />
 
         <header class="sheet-head d-flex align-items-start gap-2">
+          @if (vp.handset()) {
+            <button mat-icon-button type="button" class="back-btn" (click)="closeEditor()" aria-label="Back to the notes list">
+              <mat-icon>arrow_back</mat-icon>
+            </button>
+          }
           <label for="note-title" class="visually-hidden">Note title</label>
           <input
             id="note-title"
@@ -152,11 +169,11 @@
               #catInput
               class="cat-picker-input"
               type="text"
-              placeholder="No category"
+              [placeholder]="catOpen() ? 'Find or create…' : 'No category'"
               autocomplete="off"
               [value]="catText()"
               (input)="catText.set(catInput.value)"
-              (focus)="catInput.select()"
+              (focus)="onCategoryFocus(catInput)"
               [matAutocomplete]="catAuto"
             />
             <mat-icon class="cat-caret" aria-hidden="true">expand_more</mat-icon>
@@ -211,7 +228,7 @@
       <div class="empty-sheet wn-paper wn-ruled m-auto text-center">
         <app-paperclip [size]="64" />
         <p class="wn-hand empty-title">Pick a note, or start a new one</p>
-        <p class="text-muted-ink">Your notes are saved on this computer only.</p>
+        <p class="text-muted-ink">Your notes are saved on this {{ isMobile ? 'phone' : 'computer' }} only.</p>
         <button mat-flat-button color="primary" (click)="newNote()"><mat-icon>add</mat-icon> New note</button>
       </div>
     }

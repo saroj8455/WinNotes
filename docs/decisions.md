@@ -145,3 +145,11 @@ fine for full replace but not for merging; add UUIDs if merge/sync is ever neede
 **Why:** Owner request: a newly created note must always be first, date-wise. The old order (pinned, then last edited)
 put pinned sample notes above today's note.
 **Trade-off:** Pinning no longer lifts a note; it is a visual mark. The Overview still has "Recently edited".
+
+## ADR-018: Android app with Capacitor, same UI, snapshots only
+**Decision:** Package the Angular app with Capacitor 8. `createMobileApi()` implements the same `WinNotesApi` on IndexedDB,
+native HTTP and the Android Keystore. Data moves only as whole backups through the existing Apps Script (ADR-016).
+**Why:** One UI and one backup format; no server and no change to the user's deployed script.
+**Trade-offs:** No merge between phone and computer: a restore replaces everything. Android has no main process, so the
+web code briefly holds the secret and passphrase while it encrypts and sends; at rest they are sealed by the Keystore.
+Restoring on the phone makes no safety copy (the confirmation says so).

@@ -292,3 +292,40 @@
   font-size: 14px;
   margin-bottom: 4px !important;
 }
+
+// ── Phone ──────────────────────────────────
+:host-context(.handset) {
+  .overview {
+    padding: 16px !important;
+  }
+  .page-title {
+    font-size: 40px;
+  }
+  .presets {
+    width: 100%;
+    .mat-button-toggle {
+      flex: 1 1 auto;
+      text-align: center;
+    }
+  }
+  .range-field {
+    flex: 1 1 220px;
+  }
+  .refresh-btn {
+    display: none; // the page reloads its numbers every time it opens
+  }
+  .hero {
+    padding: 22px 24px 20px;
+    > app-paperclip {
+      left: auto;
+      right: 24px; // clear of the label
+    }
+  }
+  .hero-value {
+    font-size: 56px;
+  }
+  .bar-row {
+    grid-template-columns: minmax(96px, 36%) 1fr;
+    min-height: 44px;
+  }
+}

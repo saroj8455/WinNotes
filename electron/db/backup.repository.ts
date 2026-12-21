@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { BackupSnapshot, CategoryColor } from '../../shared/contracts';
 import { getDb, getDbPath } from './database';
-import { htmlToText } from './html-text';
+import { htmlToText } from '../../shared/html-text';
 
 /** Safety copies made before a restore: userData/data/backups/before-restore-*.db */
 const SAFETY_KEEP = 5;

@@ -1,0 +1,17 @@
+{
+  "appId": "com.winnotes.app",
+  "appName": "WinNotes",
+  "webDir": "dist/win-notes/browser",
+  "backgroundColor": "#faf9f5",
+  "android": {
+    "path": "android"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "LIGHT",
+      "hidden": false,
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

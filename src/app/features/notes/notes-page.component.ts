@@ -1,4 +1,4 @@
-import { ScrollingModule } from '@angular/cdk/scrolling';
+import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { DatePipe } from '@angular/common';
 import {
   Component,
@@ -6,6 +6,7 @@ import {
   HostListener,
   NgZone,
   OnInit,
+  ViewChild,
   computed,
   effect,
   inject,
@@ -78,6 +79,8 @@ export class NotesPageComponent implements OnInit {
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   private readonly search$ = new Subject<string>();
+
+  @ViewChild(CdkVirtualScrollViewport) private viewport?: CdkVirtualScrollViewport;
 
   readonly cardRowPx = CARD_ROW_PX;
   readonly compactRowPx = COMPACT_ROW_PX;
@@ -191,9 +194,9 @@ export class NotesPageComponent implements OnInit {
   /** Multi-line Material tooltip for compact rows (tooltip class keeps the line breaks). */
   tooltipFor(n: NoteSummary): string {
     const cat = this.categories.get(n.categoryId)?.name ?? 'Uncategorized';
-    const when = new Date(n.updatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    const fmt = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
     const excerpt = n.excerpt.length > 220 ? n.excerpt.slice(0, 219).trimEnd() + '…' : n.excerpt;
-    return `${n.title}\n${n.pinned ? 'Pinned · ' : ''}${cat} · edited ${when}${excerpt ? '\n\n' + excerpt : ''}`;
+    return `${n.title}\n${n.pinned ? 'Pinned · ' : ''}${cat}\nCreated ${fmt(n.createdAt)} · edited ${fmt(n.updatedAt)}${excerpt ? '\n\n' + excerpt : ''}`;
   }
 
   @HostListener('document:keydown.control.s', ['$event'])
@@ -237,7 +240,12 @@ export class NotesPageComponent implements OnInit {
     if (!(await this.confirmDiscard())) return;
     const f = this.store.category();
     const categoryId = typeof f === 'number' ? f : null;
-    await this.ui.run(() => this.store.create({ title: 'Untitled note', categoryId }), {
+    const create = async () => {
+      const note = await this.store.create({ title: 'Untitled note', categoryId });
+      this.viewport?.scrollToOffset(0); // newest is first: show it
+      return note;
+    };
+    await this.ui.run(create, {
       busy: 'Creating note…',
       success: { title: 'Note created', message: 'A fresh sheet is ready. Give it a title and start writing.' },
       errorTitle: "Couldn't create the note",

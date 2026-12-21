@@ -2,6 +2,13 @@
 
 Format: newest first. Use the `package.json` version.
 
+## Unreleased
+### Changed
+- **Notes list is sorted by created date, newest first.** A new note is always on top; pinning or editing an older note
+  no longer moves it above newer ones (ADR-017). Cards and rows show the created date; the tooltip shows created + edited.
+- Creating a note clears the search and scrolls the list to the top, so the new note is always visible.
+- The pin is now only a visual mark (tooltip "Pin note" instead of "Pin note to top").
+
 ## 0.6.0 — 2026-12-09
 ### Added
 - **Google Drive backup & restore** through the user's own Google Apps Script (setup guide: [google-sync.md](google-sync.md)):

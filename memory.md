@@ -28,6 +28,7 @@ _Last updated: 2026-12-09 (v0.6.0)_
 - ✅ v0.6.0: **Google Drive backup & restore** via the user's own Apps Script (`google-apps-script/Code.gs`):
   Settings card, header cloud button, auto-backup on close (if changed), encrypted by default, restore with
   safety copy (ADR-016, docs/google-sync.md). Owner still has to deploy the script and paste the /exec URL.
+- 🚧 Unreleased: notes list is newest **created** first; pins/edits don't reorder (ADR-017). Owner reviewing in dev, then release.
 - ✅ DB schema **v3** (categories, `notes.category_id`, `app_meta`). (v0.6 added no migration.)
 - ✅ Tests: 31 unit tests pass; `npm run e2e` (82 checks incl. Overview date ranges, 150+ notes and Google backup against
   a fake Google running the real Code.gs) passes on an idle machine.

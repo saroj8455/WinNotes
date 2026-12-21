@@ -71,7 +71,7 @@
             @if (note.pinned) {
               <mat-icon class="row-pin" aria-label="Pinned">push_pin</mat-icon>
             }
-            <span class="row-date">{{ note.updatedAt | date: 'MMM d' }}</span>
+            <span class="row-date">{{ note.createdAt | date: 'MMM d' }}</span>
           </button>
         </div>
       </cdk-virtual-scroll-viewport>
@@ -99,7 +99,7 @@
               @if (categories.get(note.categoryId); as c) {
                 <span class="wn-cat-chip cat-{{ c.color }}">{{ c.name }}</span>
               }
-              <span class="card-date">{{ note.updatedAt | date: 'MMM d, y · h:mm a' }}</span>
+              <span class="card-date">{{ note.createdAt | date: 'MMM d, y · h:mm a' }}</span>
             </span>
           </button>
         </div>
@@ -130,7 +130,7 @@
             type="button"
             (click)="togglePinned()"
             [attr.aria-pressed]="form.controls.pinned.value"
-            [matTooltip]="form.controls.pinned.value ? 'Unpin note' : 'Pin note to top'"
+            [matTooltip]="form.controls.pinned.value ? 'Unpin note' : 'Pin note'"
             [attr.aria-label]="form.controls.pinned.value ? 'Unpin note' : 'Pin note'"
             [class.pinned]="form.controls.pinned.value"
           >

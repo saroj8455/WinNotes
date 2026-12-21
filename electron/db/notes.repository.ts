@@ -26,7 +26,8 @@ const toSummary = (r: NoteRow): NoteSummary => ({
 
 const toNote = (r: NoteRow): Note => ({ ...toSummary(r), content: r.content ?? '' });
 
-const ORDER = 'ORDER BY n.pinned DESC, n.updated_at DESC';
+/** Newest created first, always: neither a pin nor an edit moves an older note above a newer one (ADR-017). */
+const ORDER = 'ORDER BY n.created_at DESC, n.id DESC';
 /** List columns: no HTML, and only the start of the text (enough for the excerpt). */
 const SUMMARY_COLUMNS = `n.id, n.title, substr(n.content_text, 1, 400) AS content_text, n.pinned,
   n.category_id, n.created_at, n.updated_at`;

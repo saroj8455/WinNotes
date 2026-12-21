@@ -35,7 +35,7 @@ function createBrowserMock(): WinNotesApi {
   const loadCats = (): StoredCat[] => JSON.parse(localStorage.getItem(CATS) ?? '[]');
   const saveCats = (c: StoredCat[]) => localStorage.setItem(CATS, JSON.stringify(c));
   const sort = <T extends NoteSummary>(n: T[]) =>
-    n.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
+    n.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
   const summary = ({ content: _c, ...s }: Note): NoteSummary => s;
   const withCount = (c: StoredCat): Category => ({
     ...c,

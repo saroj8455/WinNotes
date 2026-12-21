@@ -139,3 +139,9 @@ single-user notes app. Cells (50,000-char limit) are a poor fit for HTML notes, 
 **Trade-offs:** The web app is reachable by URL ("Anyone"), guarded by the secret; a restore discards local changes
 made after the backup (mitigated by the safety copy and the confirmation). Integer ids are kept as-is, which is
 fine for full replace but not for merging; add UUIDs if merge/sync is ever needed.
+
+## ADR-017: Notes list ordered by created date
+**Decision:** `ORDER BY created_at DESC, id DESC` for every list (all, category, search). Pins and edits don't affect it.
+**Why:** Owner request: a newly created note must always be first, date-wise. The old order (pinned, then last edited)
+put pinned sample notes above today's note.
+**Trade-off:** Pinning no longer lifts a note; it is a visual mark. The Overview still has "Recently edited".

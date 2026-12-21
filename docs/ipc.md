@@ -8,7 +8,7 @@ The single source of truth is `shared/contracts.ts`.
 |---|---|---|---|
 | `app:info` | `app.info()` | none | `AppInfo` (versions, DB path) |
 | `app:confirm-close` | `app.confirmClose()` | none | `void`; the main process closes the window |
-| `notes:list` | `notes.list(query?)` | `NoteQuery {search?, categoryId?}` (`categoryId` undefined = all, `null` = uncategorized) | `NoteSummary[]` (no HTML; pinned first, newest first; search = title + text + category name) |
+| `notes:list` | `notes.list(query?)` | `NoteQuery {search?, categoryId?}` (`categoryId` undefined = all, `null` = uncategorized) | `NoteSummary[]` (no HTML; newest **created** first, pins and edits don't change the order; search = title + text + category name) |
 | `notes:get` | `notes.get(id)` | `number` | `Note \| null` |
 | `notes:create` | `notes.create(input)` | `NoteCreate` | `Note` (throws if title is empty or longer than 200) |
 | `notes:update` | `notes.update(input)` | `NoteUpdate` (partial + id) | `Note` |

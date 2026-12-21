@@ -212,7 +212,7 @@ module.exports = [
   // ── Create / edit / categorise a note ─────────────────
   { name: 'new note shows blocking loader', js: click('.new-btn'), wait: 150 },
   { name: 'loader overlay visible + page inert', js: state, wait: 900, expect: (s) => s.overlay && s.inert, shot: '04-loader' },
-  { name: 'success dialog after create, OK focused', js: stateReady, wait: 100, expect: (s) => /Note created/.test(s.dialog) && s.focused.includes('wn-btn-ok') },
+  { name: 'success dialog after create, OK focused', js: stateReady, wait: 100, expect: (s) => /Note created/.test(s.dialog) && s.cards[0] === 'Untitled note' && s.focused.includes('wn-btn-ok') },
   { name: 'close dialog with OK', js: okReady, wait: 2500, expect: (r) => r === true },
   { name: 'fresh note: clean, no category', js: state, wait: 100, expect: (s) => s.editor && !s.unsaved && s.picker === '' },
   {
@@ -509,6 +509,31 @@ module.exports = [
   { name: 'dark theme card', js: click('.app-header button:last-of-type'), wait: 1500, shot: '26-sync-card-dark' },
   { name: 'light theme', js: click('.app-header button:last-of-type'), wait: 1200 },
   { name: 'a change to be backed up on close', js: `window.api.notes.create({ title: 'Written before closing' }).then(() => true)`, expect: (r) => r === true },
+
+  // ── Newest created note is always first ───────────────
+  {
+    name: 'editing + pinning the oldest note does not move it above newer ones',
+    js: `(async () => {
+      const before = await window.api.notes.list();
+      await window.api.notes.update({ id: before[before.length - 1].id, pinned: true });
+      const after = await window.api.notes.list();
+      return {
+        same: before.map(n => n.id).join() === after.map(n => n.id).join(),
+        sorted: after.every((n, i) => i === 0 || after[i - 1].createdAt >= n.createdAt),
+        first: after[0].title,
+      };
+    })()`,
+    expect: (r) => r.same && r.sorted && r.first === 'Written before closing',
+  },
+  { name: 'open Notes', js: clickText('a.mat-mdc-list-item', 'Notes'), wait: 1500 },
+  { name: 'search, so a new note would be hidden', js: typeInto('.search-field input', 'docker'), wait: 1000 },
+  { name: 'new note while searching', js: click('.new-btn'), wait: 600 },
+  { name: 'search is cleared, new note is first', js: stateReady, wait: 100, expect: (s) => /Note created/.test(s.dialog) && s.cards[0] === 'Untitled note' && s.total > 100, shot: '27-newest-first' },
+  { name: 'OK', js: okReady, wait: 500 },
+  { name: 'scroll to the bottom', js: `(() => { const v = ${q('.note-viewport')}; v.scrollTop = v.scrollHeight; return v.scrollTop > 0; })()`, wait: 600, expect: (r) => r === true },
+  { name: 'new note while scrolled down', js: click('.new-btn'), wait: 600 },
+  { name: 'dialog, then OK', js: okReady, wait: 600 },
+  { name: 'list is back at the top', js: `${q('.note-viewport')}.scrollTop`, wait: 100, expect: (n) => n === 0 },
 
   // ── Close confirmation (+ automatic backup) ─────────────
   { name: 'window close asks first', main: 'close', wait: 1200 },

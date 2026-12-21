@@ -92,6 +92,7 @@ export class NotesStore {
   async create(input: NoteCreate): Promise<Note> {
     const note = await this.api.notes.create(input);
     this.selected.set(note);
+    this.search.set(''); // an old search would hide the new note
     await this.refresh();
     return note;
   }
